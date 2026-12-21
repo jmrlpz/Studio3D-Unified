@@ -1,0 +1,258 @@
+"""Trusted Blender entrypoint: -- SPEC_JSON OUT_DIR render|mesh."""
+import json
+import math
+import sys
+from pathlib import Path
+
+import bpy
+import bmesh
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from studio3d.assembly_geometry import (
+    body_mesh, concave_turns, insert_mesh, kidney_outline, well_mesh,
+)
+
+
+def _object(name,geometry,collection):
+    vertices,faces=geometry
+    mesh=bpy.data.meshes.new(name+'_mesh')
+    mesh.from_pydata(vertices,[],faces)
+    mesh.update()
+    obj=bpy.data.objects.new(name,mesh)
+    collection.objects.link(obj)
+    for face in mesh.polygons:
+        # Keep planar surfaces legible; curved walls use smooth interpolation.
+        face.use_smooth=abs(face.normal.z)<.94
+    return obj
+
+
+def _paint(obj,name,rgba,roughness,coat=0):
+    material=bpy.data.materials.new(name)
+    material.use_nodes=True
+    shader=material.node_tree.nodes['Principled BSDF']
+    shader.inputs['Base Color'].default_value=rgba
+    shader.inputs['Roughness'].default_value=roughness
+    shader.inputs['Coat Weight'].default_value=coat
+    obj.data.materials.append(material)
+
+
+def _camera(s,name,eye,aim,lens):
+    data=bpy.data.cameras.new(name)
+    data.type='PERSP'
+    data.lens=lens
+    data.clip_start=.001
+    data.clip_end=100
+    obj=bpy.data.objects.new(name,data)
+    s.collection.objects.link(obj)
+    obj.location=eye
+    obj.rotation_euler=(Vector(aim)-obj.location).to_track_quat('-Z','Y').to_euler()
+    return obj
+
+
+def _look(s,spec,objects):
+    try:
+        from adapters.assembly_look import tune_scene
+    except ModuleNotFoundError as exc:
+        if exc.name!='adapters.assembly_look':
+            raise
+    else:
+        controls=tune_scene(s,spec,objects)
+        if s.objects.get('window') is None:
+            raise ValueError('Look adapter did not create its named window')
+        return controls
+    _paint(objects[spec['body']['id']],'Porcelain',(.61,.59,.50,1),.30,.27)
+    _paint(objects[spec['insert']['id']],'Celadon',(.20,.34,.27,1),.27,.26)
+    world=bpy.data.worlds.new('Cloud sky')
+    world.use_nodes=True
+    world.node_tree.nodes['Background'].inputs[0].default_value=(.22,.26,.31,1)
+    world.node_tree.nodes['Background'].inputs[1].default_value=.38
+    s.world=world
+    data=bpy.data.lights.new('window','AREA')
+    data.energy=13.0
+    data.shape='RECTANGLE'
+    data.size=.42
+    data.size_y=.35
+    obj=bpy.data.objects.new('window',data)
+    s.collection.objects.link(obj)
+    obj.location=(-.32,-.24,.44)
+    obj.rotation_euler=(Vector((0,0,.02))-obj.location).to_track_quat('-Z','Y').to_euler()
+    return {'recipe':'basic diagnostic lighting pending integrated production look'}
+
+
+def _evaluated(o,deps):
+    ev=o.evaluated_get(deps)
+    me=ev.to_mesh()
+    vertices=[ev.matrix_world@v.co for v in me.vertices]
+    polygons=[tuple(f.vertices) for f in me.polygons]
+    bm=bmesh.new()
+    bm.from_mesh(me)
+    evidence=dict(id=o.name,
+        bounds_m=[[fn(v[i] for v in vertices) for i in range(3)] for fn in (min,max)],
+        vertices=len(vertices), faces=len(polygons),
+        open_edges=sum(e.is_boundary for e in bm.edges),
+        nonmanifold_edges=sum(not e.is_manifold for e in bm.edges),
+        degenerate_faces=sum(f.calc_area()<1e-13 for f in bm.faces))
+    bm.free()
+    ev.to_mesh_clear()
+    return vertices,polygons,evidence
+
+
+def _tree(points,faces):
+    return BVHTree.FromPolygons(points,faces,epsilon=1e-9)
+
+
+def _hull(vertices,z):
+    pts=sorted({(float(v.x),float(v.y)) for v in vertices if abs(v.z-z)<5e-7})
+    def cross(a,b,c):
+        return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+    def half(sequence):
+        result=[]
+        for p in sequence:
+            while len(result)>=2 and cross(result[-2],result[-1],p)<=1e-14:
+                result.pop()
+            result.append(p)
+        return result
+    hull=half(pts)[:-1]+half(reversed(pts))[:-1]
+    area=abs(sum(a[0]*b[1]-a[1]*b[0] for a,b in zip(hull,hull[1:]+hull[:1])))*.5
+    span=[max(p[i] for p in pts)-min(p[i] for p in pts) for i in range(2)] if pts else [0,0]
+    return dict(plane_z_m=z,contact_vertex_count=len(pts),footprint_span_m=span,
+                footprint_area_m2=area,points_m=[[x,y,z] for x,y in hull],
+                basis='evaluated_body_contact_vertex_convex_hull')
+
+
+def _mat4(obj):
+    return [list(row) for row in obj.matrix_world]
+
+
+def _camera_info(obj,aim):
+    return dict(position_m=list(obj.location),aim_m=list(aim),matrix_world=_mat4(obj),
+                lens_mm=obj.data.lens,clip_m=[obj.data.clip_start,obj.data.clip_end],
+                projection=obj.data.type)
+
+
+def _draft(spec,s):
+    body=spec['body']
+    h=body['height_m']
+    tray=_object(body['id'],body_mesh(body),s.collection)
+    cutters=bpy.data.collections.new('well_cutters')
+    s.collection.children.link(cutters)
+    for w in spec['wells']:
+        cutter=_object(w['id'],well_mesh(w,h),cutters)
+        cutter.hide_render=True
+        cutter.hide_set(True)
+        cutter.display_type='WIRE'
+        mod=tray.modifiers.new('Recess '+w['id'],'BOOLEAN')
+        mod.operation='DIFFERENCE'
+        mod.solver='EXACT'
+        mod.object=cutter
+    insert=spec['insert']
+    well=next(w for w in spec['wells'] if w['id']==insert['well_id'])
+    points,faces,prediction=insert_mesh(insert,well,h)
+    scoop=_object(insert['id'],(points,faces),s.collection)
+    scoop['removable']='Separate mesh; lift or toggle off to expose well'
+    scoop['well_id']=well['id']
+    return tray,scoop,prediction
+
+
+def _run(src,out,mode):
+    if mode not in ('render','mesh'):
+        raise ValueError('Expected render or mesh mode')
+    spec=json.loads(src.read_text(encoding='utf-8-sig'))
+    if spec['schema_version']!=1 or spec['kind']!='recessed_plate' or spec['units']!='m':
+        raise ValueError('Expected metre-based recessed_plate v1')
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    s=bpy.context.scene
+    s.unit_settings.system='METRIC'
+    s.unit_settings.scale_length=1
+    tray,scoop,prediction=_draft(spec,s)
+    bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0,-.013))
+    stage=bpy.context.object
+    stage.name='stage'
+    stage.scale=(.70,.7,.026)
+    _paint(stage,'Matte mineral counter',(.105,.107,.102,1),.63)
+    c=spec['cameras']
+    hero=_camera(s,'camera_hero',c['hero_m'],c['aim_m'],c['lens_mm'])
+    alt=_camera(s,'camera_alternate',c['alternate_m'],c['aim_m'],c['lens_mm'])
+    s.camera=hero
+    look=_look(s,spec,{tray.name:tray,scoop.name:scoop,'stage':stage})
+    s.render.engine='CYCLES'
+    s.cycles.device='CPU'
+    s.cycles.samples=24
+    s.cycles.use_denoising=False
+    s.cycles.use_adaptive_sampling=False
+    s.cycles.seed=37
+    s.render.threads_mode='FIXED'
+    s.render.threads=3
+    s.render.resolution_x=256
+    s.render.resolution_y=192
+    s.render.resolution_percentage=100
+    s.render.image_settings.file_format='PNG'
+    s.view_settings.view_transform='AgX'
+    bpy.context.view_layer.update()
+    deps=bpy.context.evaluated_depsgraph_get()
+    p,f,body=_evaluated(tray,deps)
+    q,g,ins=_evaluated(scoop,deps)
+    body['support']=_hull(p,body['bounds_m'][0][2])
+    solid=_tree(p,f)
+    depth=[]
+    top=spec['body']['height_m']
+    for w in spec['wells']:
+        x,y=w['center_m']
+        opening=kidney_outline(w['center_m'],w['size_m'],w['indent'])
+        probes=[(x,y),(x-.12*w['size_m'][0],y),(x+.12*w['size_m'][0],y)]
+        floors=[]
+        for a,b in probes:
+            z=solid.ray_cast(Vector((a,b,top+.006)),Vector((0,0,-1)),.075)[0]
+            floors.append(None if z is None else float(z.z))
+        depth.append(dict(id=w['id'],center_m=[x,y],opening_size_m=w['size_m'],
+             concave_turns=concave_turns(opening),contour_basis='draft_kidney_polygon',
+             draft_depth_m=w['depth_m'],floor_z_m=floors,
+             measured_depth_m=top-max(floors) if all(z is not None for z in floors) else None,
+             depth_basis='evaluated_world_downward_rays'))
+    separation=top-ins['bounds_m'][0][2]+.0015
+    sweep=[]
+    for i in range(13):
+        dz=separation*i/12
+        tested=[v+Vector((0,0,dz)) for v in q]
+        sweep.append(dict(dz_m=dz,triangle_overlap_pairs=len(solid.overlap(_tree(tested,g)))))
+    ins.update(id=spec['insert']['id'],well_id=spec['insert']['well_id'],
+        seat_top_m=ins['bounds_m'][1][2],nominal_clearance_m=spec['insert']['clearance_m'],
+        mesh_overlap_pairs=sweep[0]['triangle_overlap_pairs'],
+        swept_overlap_pairs=sum(r['triangle_overlap_pairs'] for r in sweep),
+        sweep_samples=len(sweep),sweep=sweep,**prediction)
+    window=s.objects['window']
+    controls=dict(cameras={o.name:_camera_info(o,c['aim_m']) for o in (hero,alt)},
+        protected=dict(ids=list(spec['protection']),
+            stage=dict(matrix_world=_mat4(stage), dimensions_m=list(stage.dimensions),
+                       materials=[m.name for m in stage.data.materials]),
+            window=dict(matrix_world=_mat4(window),type=window.data.type,energy=window.data.energy,
+                        shape=window.data.shape,size_m=window.data.size,size_y_m=window.data.size_y)))
+    bpy.ops.object.select_all(action='DESELECT')
+    tray.select_set(True)
+    bpy.context.view_layer.objects.active=tray
+    bpy.ops.wm.save_as_mainfile(filepath=str(out/'assembly.blend'),compress=True)
+    views={}
+    if mode=='render':
+        for label,cam in [('hero',hero),('alternate',alt)]:
+            s.camera=cam
+            file=label+'.png'
+            s.render.filepath=str(out/file)
+            bpy.ops.render.render(write_still=True)
+            views[label]=file
+    artifact=dict(schema_version=1,units='m',scale_length=s.unit_settings.scale_length,
+        coordinates='right-handed Z-up',body=body,wells=depth,insert=ins,
+        controls=controls,look=look,views=views,
+        renderer=dict(engine=s.render.engine,device=s.cycles.device,width=s.render.resolution_x,
+            height=s.render.resolution_y,samples=s.cycles.samples,seed=s.cycles.seed),
+        limitations=['Profile clearance samples are not a continuous signed clearance proof.',
+                     'Discrete static BVH intersections do not certify the full insertion path.',
+                     'Measured contact footprint is a flat support proxy, not a rocking simulation.',
+                     'Concavity described by draft contour, not a fitted native recess contour.'])
+    (out/'measurements.json').write_text(json.dumps(artifact,allow_nan=False,indent=2),encoding='utf8')
+
+
+if __name__=='__main__':
+    src,out,mode=sys.argv[sys.argv.index('--')+1:]
+    _run(Path(src),Path(out),mode)

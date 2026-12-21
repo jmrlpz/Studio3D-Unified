@@ -145,11 +145,35 @@ fit and existing sampled removal check again. No new look render is needed
 if a geometry gate blocks the trial. Do not promote a trial automatically,
 or call an analytic-only result a native clear path.
 
-The ordinary assembly CLI does not run this gauge experiment. For a
-published access run, use its separately recorded lab invocation and
-read-only archive audit; keep the original spec, prior source and all
-negative evidence. Open the previously accepted seated source by its saved
-path and hash to roll back, never by overwriting the derivative.
+The ordinary assembly CLI does not run this gauge experiment. In a
+checkout that contains the access lab, the following trusted operator
+invocation compiles the fixed plan without rendering, then optionally runs
+one mesh-only witness in a new folder:
+
+```python
+import json
+from pathlib import Path
+from studio3d.assembly_access import plan_access
+from studio3d.assembly_native import build_native
+
+spec = Path("assembly-spec.json").resolve(strict=True)
+plan = plan_access(json.loads(spec.read_text(encoding="utf-8")))
+print(plan["policy_sha256"], plan["section_preflight"])  # no Blender
+# Stop here if the preregistered section cannot admit the fixed pads.
+out = Path("Scoop-access-probe").resolve()
+out.mkdir(exist_ok=False)
+result = build_native(spec, out, render=False, experiment="scoop_access_probe")
+print(result["status"], result.get("access"), result.get("artifacts", {}))
+```
+
+Only a coordinated native slot should run the second step. A successful
+source build or reopen can still contain a **blocked** approach; inspect the
+nested access result and actual `measurements.json`. No beauty frames are
+expected in this stage. Use the archived comparison's read-only audit when
+reviewing a completed run instead of repeating the native jobs. Keep the
+original spec, prior source and all negative evidence. Open the previously
+accepted seated source by its saved path and hash to roll back, never by
+overwriting the derivative.
 
 ## Fair comparison
 

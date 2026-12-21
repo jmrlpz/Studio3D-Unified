@@ -11,7 +11,7 @@ _MIN_WALL_M = .003
 _MIN_FLOOR_M = .004
 _ID = re.compile(r"[a-z][a-z0-9_]{0,31}")
 _BRIEF = re.compile(
-    r"(?:create|make|build|model) an editable (?P<size>[0-9]{1,3}(?:\.[0-9]{1,3})?) "
+    r"(?:create|make|build|model) an editable (?P<size>[0-9]{1,3}(?:\.[0-9]{1,3})?)[ -]?"
     r"(?P<unit>mm|cm|m) porcelain seed-sorting tray with five offset kidney-shaped "
     r"(?:recesses|wells), a continuous rim, a flat non-rocking foot, and a separate "
     r"removable celadon scoop that nests flush without intersections\. "
@@ -141,7 +141,7 @@ def plan(brief: str) -> dict:
     """Map a supported positive contract to parameters, or preserve native scope."""
     _need(isinstance(brief, str) and brief.strip() and len(brief.encode("utf-8")) <= 16384,
           "Use a nonempty UTF-8 brief of at most 16 KiB.")
-    normalized = unicodedata.normalize("NFKC", brief).casefold().replace("‑", "-")
+    normalized = unicodedata.normalize("NFKC", brief).casefold().replace("‐", "-").replace("‑", "-")
     match = _BRIEF.fullmatch(" ".join(normalized.split()))
     native = {
         "status": "native", "spec": None, "observations": [],
@@ -169,10 +169,11 @@ def plan(brief: str) -> dict:
         "cameras": {"hero_m": [.20, -.25, .089], "alternate_m": [0, 0, .30], "aim_m": [0, 0, .015], "lens_mm": 55},
         "protection": list(_PROTECTED),
         "provenance": {
-            "brief": "Bounded porcelain tray recipe; only the supported wording and metric length are authored by the caller.",
+            "brief": "Caller requests five offset kidney-shaped wells, a continuous rim, flat foot and removable flush scoop.",
             "brief_sha256": sha256(brief.encode("utf-8")).hexdigest(),
             "length_m": f"Caller specified {match['size']} {match['unit']}; stored in metres.",
-            "other_dimensions": "Production assumptions: scaled plate width, horizontal well layout, stock, well depth and clearance.",
+            "other_dimensions": "Production assumptions: scaled plate width, well layout, stock, recess depth and nominal clearance; insert seats in the fifth well.",
+            "material_intent": "Caller asks for porcelain and celadon; numerical shading and render evidence are not part of this sidecar.",
             "cameras": "Fixed named development poses; the caller requested eye-level and overhead roles, not exact poses.",
         },
     }

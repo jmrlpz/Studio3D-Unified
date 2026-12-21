@@ -42,6 +42,20 @@ class AssemblyPlanTests(unittest.TestCase):
         self.assertEqual(b["cameras"], self.spec()["cameras"])
         self.assertEqual(validate_spec(b), b)
 
+    def test_equivalent_metric_spellings_and_ambiguous_dimensions(self):
+        baseline = self.spec()
+        for known in ("180mm", "180-mm", "180‑mm", "18 cm", "0.18 m"):
+            with self.subTest(known=known):
+                out = plan(BRIEF.replace("180 mm", known))
+                self.assertEqual(out["status"], "supported")
+                self.assertEqual({k: v for k, v in out["spec"].items() if k != "provenance"},
+                                 {k: v for k, v in baseline.items() if k != "provenance"})
+        for ambiguous in ("180", "180 mm or 190 mm", "180mm plus 20 mm", "180 mm high", "180 inches"):
+            with self.subTest(ambiguous=ambiguous):
+                out = plan(BRIEF.replace("180 mm", ambiguous))
+                self.assertEqual(out["status"], "native")
+                self.assertIsNone(out["spec"])
+
     def test_native_handoff_never_invents_unsupported_geometry(self):
         for raw in ("Build an editable steel hinge with two offset flanges.",
                     BRIEF.replace("five", "eight"), BRIEF.replace("porcelain", "acrylic"),

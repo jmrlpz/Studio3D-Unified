@@ -89,16 +89,19 @@ def execute(args):
         else:
             result["preview"] = _stage(preview_dir, preview, scene_path, engine=args.engine)
         preview_folder = preview_dir
-        if args.engine == "auto" and result["preview"]["status"] != "rendered":
+        attempted = "blender" if args.engine == "blender" else "three"
+        result["plan"] = after_preview(production_plan, {**result["preview"], "attempted_engine": attempted})
+        fallback = result["plan"].get("realized_preview", {}).get("fallback") or {}
+        if args.engine == "auto" and fallback.get("engine") == "blender":
             native_dir = out / "native"
             native_receipt = _stage(native_dir, build_native, scene_path)
             result["fallback"] = native_receipt
+            result["plan"] = after_preview(result["plan"], {**native_receipt, "attempted_engine": "blender"})
             if native_receipt["status"] == "rendered":
                 result["three_attempt"] = result["preview"]
                 result["preview"] = {**native_receipt, "requested_engine": "auto"}
                 preview_folder = native_dir
         result["preview"]["artifact_root"] = preview_folder.name
-        result["plan"] = after_preview(production_plan, result["preview"])
         if digest(scene_path) != result["scene"]["sha256"]:
             raise ValueError("Preview changed the protected scene input")
         write(manifest_path, result)

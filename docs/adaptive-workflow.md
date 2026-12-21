@@ -44,7 +44,10 @@ that a backend drew an image.
   original `scene.json` and its hash remain the rollback reference. Reopen
   that original to undo the candidate; no action on the accepted state is
   required. Candidate evidence must show that only upright Z changed, not the
-  base, stage, camera, lights or protected materials.
+  base, stage, camera, lights or protected materials. A scoped run can save a
+  useful Scene.v1 candidate and still report `partial` if the required preview
+  or native witness was unavailable. Read `status_details` and the individual
+  stage reasons; partial does not mean the candidate was promoted.
 - A `diagnostic` preview is a labeled schematic, not live renderer proof.
   `unavailable` is also distinct from a rendered artifact. For any reported
   visible render, record the measured backend, renderer/build identity and
@@ -97,6 +100,9 @@ Cloud CPU/SwiftShader smoke does not validate Windows Blender 5.2 or native
 RTX acceleration. A cloud-only extracted browser used via
 `STUDIO3D_CHROME` is a host tool setup, not a bundled runtime or an added
 npm dependency.
+
+See [coverage and limits](adaptive-coverage.md) for what was measured versus
+what still requires a live renderer, a clean install or a human review.
 
 The [evaluation protocol](adaptive-evaluation.md) separates engineering
 acceptance from future blinded user/model benefit claims.

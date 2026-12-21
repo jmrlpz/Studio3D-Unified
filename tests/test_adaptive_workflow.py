@@ -24,10 +24,10 @@ UNSUPPORTED = (
 )
 
 
-def invoke(*args, timeout=40):
+def invoke(*args, timeout=40, env=None):
     return subprocess.run(
         [sys.executable, '-B', '-m', 'studio3d', *map(str, args)],
-        cwd=ROOT, capture_output=True, text=True, timeout=timeout,
+        cwd=ROOT, capture_output=True, text=True, timeout=timeout, env=env,
     )
 
 
@@ -50,12 +50,12 @@ class AdaptiveWorkflow(unittest.TestCase):
         source.write_text(brief + '\n', encoding='utf-8')
         return source, root/'output'
 
-    def run_adaptive(self, source, out, *args, timeout=40):
-        return invoke('adaptive', '--brief', source, '--out', out, '--json', *args, timeout=timeout)
+    def run_adaptive(self, source, out, *args, timeout=40, env=None):
+        return invoke('adaptive', '--brief', source, '--out', out, '--json', *args, timeout=timeout, env=env)
 
-    def receipt(self, source, out, *args, timeout=40):
+    def receipt(self, source, out, *args, timeout=40, env=None):
         original = source.read_bytes()
-        run = self.run_adaptive(source, out, *args, timeout=timeout)
+        run = self.run_adaptive(source, out, *args, timeout=timeout, env=env)
         self.assertEqual(run.returncode, 0, (run.stdout, run.stderr))
         summary = json.loads(run.stdout)
         self.assertIsInstance(summary, dict, 'stdout must be one JSON result')
@@ -234,12 +234,46 @@ class AdaptiveWorkflow(unittest.TestCase):
         self.audit_sibling(out, manifest)
         preview = manifest['preview']
         self.assertEqual(preview['requested_engine'], 'three')
+        if os.environ.get('STUDIO3D_ADAPTIVE_REQUIRE_WEBGL2') == '1':
+            self.assertEqual(preview['status'], 'rendered', preview['reason'])
+            self.assertEqual(preview['observed_backend'], 'three-webgl2')
         if preview['status'] == 'rendered':
             self.assertIn('three', preview['observed_backend'].lower())
+            self.assertEqual(manifest['status'], 'completed')
+        else:
+            self.assertEqual(manifest['status'], 'partial')
+            self.assertTrue(manifest['status_details'])
         self.assertNotIn('candidate_native', manifest)
         self.assertNotIn('baseline_native', manifest)
         self.assertNotIn('fallback', manifest)
         self.assertFalse((out/'native').exists())
+
+    def test_missing_blender_is_partial_for_scoped_only(self):
+        self.require_scoped()
+        source, out = self.fixture()
+        missing = source.with_name('nonexistent-blender-for-availability-test')
+        self.assertFalse(missing.exists())
+        env = dict(os.environ, STUDIO3D_BLENDER=str(missing))
+        no_scope = self.receipt(source, out, '--engine', 'blender', env=env)
+        self.assertEqual(no_scope['status'], 'completed', 'No-apply R2 result mapping changed')
+        self.assertEqual(no_scope['candidate']['status'], 'not_requested')
+        self.assertEqual(no_scope['preview']['status'], 'unavailable')
+        self.assertIsNone(no_scope['preview']['observed_backend'])
+
+        scoped_out = source.with_name('scoped-without-blender')
+        scoped = self.receipt(source, scoped_out, '--engine', 'blender', '--apply-scoped', env=env)
+        self.assertEqual(scoped['status'], 'partial')
+        self.assertEqual(scoped['preview']['status'], 'unavailable')
+        self.assertEqual(scoped['candidate_native']['status'], 'unavailable')
+        self.assertIsNone(scoped['candidate_native']['observed_backend'])
+        self.assertNotIn('fallback', scoped)
+        self.assertIsInstance(scoped['status_details'], list)
+        self.assertTrue(scoped['status_details'])
+        reasons = json.dumps(scoped['status_details']).lower()
+        self.assertIn('preview', reasons)
+        self.assertIn('native', reasons)
+        self.assertEqual(no_scope['scene']['sha256'], scoped['scene']['sha256'])
+        self.audit_sibling(scoped_out, scoped)
 
     def test_stale_lens_control_refused_before_creating_candidate(self):
         self.require_scoped()

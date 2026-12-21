@@ -176,6 +176,7 @@ def _run(src,out,mode):
     hero=_camera(s,'camera_hero',c['hero_m'],c['aim_m'],c['lens_mm'])
     alt=_camera(s,'camera_alternate',c['alternate_m'],c['aim_m'],c['lens_mm'])
     s.camera=hero
+    bpy.context.view_layer.update()
     look=_look(s,spec,{tray.name:tray,scoop.name:scoop,'stage':stage})
     s.render.engine='CYCLES'
     s.cycles.device='CPU'

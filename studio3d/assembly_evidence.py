@@ -276,3 +276,270 @@ def inspect_mesh(spec: dict, measurements: dict) -> dict:
             "limitations":["No general self-intersection or continuous-motion guarantee.",
                            "Planar contact is not a force-based stability simulation.",
                            "No subjective evaluation, no approval and no rewrite of the source."]}
+
+
+_PAIR_FILES = {"spec":"assembly-spec.json", "source":"assembly.blend",
+               "measurements":"measurements.json", "hero":"hero.png",
+               "alternate":"alternate.png", "alternate_empty":"alternate-empty.png"}
+_SIZE = (256,192)
+# Frozen on Stage 1 overhead tray (mark coordinates from metric well-2 projection).
+# Crop interior lies around its vertical center ray; lip crop is the adjacent
+# high deck above the recess, not a photographic surface truth or a mask.
+_CROPS = {"well2_floor":(116,57,126,64), "well2_lip":(116,34,126,39)}
+
+
+def _read_pair_stage(root, experiment):
+    from .base import digest, path, read
+
+    receipt_path=path(root,"receipt.json")
+    r=read(receipt_path)
+    _require(r["schema_version"]==1 and r["status"]=="rendered" and r["mode"]=="render"
+             and r["observed_backend"]=="blender-cycles-cpu" and r["experiment"]==experiment
+             and type(r["include_empty"]) is bool,
+             "Not an admissible matched CPU rendered receipt.")
+    keys=set(_PAIR_FILES)-({"alternate_empty"} if not r["include_empty"] else set())
+    _require(set(r["hashes"])==keys, "Runtime artifacts do not match its stated visibility/render mode.")
+    files={}
+    for key in keys:
+        p=path(root,_PAIR_FILES[key])
+        if not p.is_file():
+            raise Pending(f"Missing archived artifact: {key}.")
+        _require(0<p.stat().st_size<=32*1024**2 and digest(p)==r["hashes"][key],
+                 f"Stale or altered artifact: {key}.")
+        files[key]=p
+    _require(r["source_sha256"]==r["hashes"]["source"] and r["spec_sha256"]==r["hashes"]["spec"],
+             "Runtime source/spec SHA is not bound to the archived files.")
+    for key in ("input_sha256","adapter_sha256","look_sha256","geometry_sha256"):
+        _require(isinstance(r[key],str) and _HASH.fullmatch(r[key]), f"Missing runtime {key}.")
+    spec=read(files["spec"])
+    measures=read(files["measurements"])
+    _require(measures["experiment"]==experiment and set(measures["views"])==keys-{"spec","source","measurements"},
+             "Adapter capture roles do not match runtime receipt.")
+    for view in ("hero","alternate","alternate_empty"):
+        if view in measures["views"]:
+            _require(measures["views"][view]==_PAIR_FILES[view], "Unexpected adapter capture artifact path.")
+    mechanical=inspect_mesh(spec,measures | {"runtime_receipt":r})
+    _require(mechanical["status"]=="pass",
+             "Individual assembly evidence did not pass: "+", ".join(k for k,v in mechanical["checks"].items() if v["status"]!="pass"))
+    return dict(spec=spec,m=measures,r=r,files=files,receipt_sha256=digest(receipt_path))
+
+
+def _pin_pose(spec, name, seen, saved):
+    eye=_vec(spec["cameras"][name+"_m"],3)
+    aim=_vec(spec["cameras"]["aim_m"],3)
+    direction=[a-b for a,b in zip(aim,eye)]
+    length=math.hypot(*direction)
+    _require(length>0, "Camera has no pinned look direction.")
+    f=[v/length for v in direction]
+    right=[f[1],-f[0],0]
+    span=math.hypot(*right)
+    right=[v/span for v in right] if span>1e-8 else [1,0,0]
+    up=[right[1]*f[2]-right[2]*f[1],right[2]*f[0]-right[0]*f[2],right[0]*f[1]-right[1]*f[0]]
+    want=[[right[i],up[i],-f[i],eye[i]] for i in range(3)]+[[0,0,0,1]]
+    for key, record in (("matrix_world",seen),("matrix_world",saved)):
+        m=record[key]
+        _require(isinstance(m,list) and len(m)==4 and all(math.dist(_vec(a,4),b)<=3e-5 for a,b in zip(m,want)),
+                 f"{name}: full camera pose (including roll) conflicts with the pinned spec.")
+        _require(record["sensor_mm"]==[36,24] and record["sensor_fit"]=="AUTO"
+                 and record["shift"]==[0,0] and record["projection"]=="PERSP",
+                 f"{name}: sensor fit, shift or projection violates the pinned lens model.")
+
+
+def _check_states(stage):
+    m,r=stage["m"],stage["r"]
+    captures=m["capture_states"]
+    _require(set(captures)==set(m["views"]), "Capture controls do not cover every reported view.")
+    scoop=stage["spec"]["insert"]["id"]
+    mesh=r["reopen"]["meshes"][scoop]
+    _require(mesh["hide_render"] is False and mesh["hide_viewport"] is False and mesh["hidden_in_layer"] is False,
+             "Scoop is not visible in the independently reopened seated source.")
+    for role in ("hero","alternate"):
+        c=captures[role]
+        cam="camera_"+role
+        _require(c["state"]=="seated" and c["camera_id"]==cam and c["camera"]==m["controls"]["cameras"][cam]
+                 and c["scoop_hide_render"] is False and c["frame"]==m["renderer"]["frame"],
+                 f"Invalid seated {role} capture controls.")
+        _pin_pose(stage["spec"],role,c["camera"],r["reopen"]["cameras"][cam])
+    if not r["include_empty"]:
+        return False
+    base=captures["alternate"]
+    empty=captures["alternate_empty"]
+    state=m["states"]["empty_well"]
+    _require(empty["state"]=="empty_well" and base["camera_id"]==empty["camera_id"] and base["camera"]==empty["camera"]
+             and base["frame"]==empty["frame"] and empty["scoop_hide_render"] is True
+             and state["scoop_id"]==scoop and state["source_saved"] is False
+             and state["only_changed_property"]=="scoop.hide_render" and state["restored_scoop_visible"] is True
+             and state["capture"]=="alternate_empty" and state["matched_to"]=="alternate",
+             "Empty-well witness is not an isolated same-view scoop visibility change.")
+    _require(r["hashes"]["alternate_empty"]!=r["hashes"]["alternate"],
+             "Empty-well bytes duplicate the seated view.")
+    return True
+
+
+def _look_pair(c,b,name):
+    from copy import deepcopy
+    a,d=deepcopy(c),deepcopy(b)
+    _require(a.pop("experiment")=="control" and d.pop("experiment")=="porcelain_readability",
+             "Mismatched finish experiment IDs.")
+    _require(a.pop("controlled_change") is None, "Control unexpectedly contains an intervention.")
+    change=d.pop("controlled_change")
+    _require(change["asset_id"]==name and change["physical_field"]=="base_color_linear"
+             and change["scale"]==.76, "Incorrect experiment target, physical field or fixed scale.")
+    x,y=a["surfaces"][name],d["surfaces"][name]
+    orig,modified=x.pop("color_linear"),y.pop("color_linear")
+    _require(x["role"]=="porcelain" and x["material_id"]==y["material_id"]
+             and math.dist(_vec(orig,3),_vec(change["original"],3))<=1e-9
+             and math.dist(_vec(modified,3),_vec(change["candidate"],3))<=1e-9
+             and math.dist(modified,[v*.76 for v in orig])<=1e-9,
+             "Measured recipe does not show precisely the permitted diffuse change.")
+    assigned_old,assigned_new=x.pop("assigned_base_color_linear"),y.pop("assigned_base_color_linear")
+    _require(math.dist(_vec(assigned_old,3),orig)<=2e-6 and math.dist(_vec(assigned_new,3),modified)<=2e-6,
+             "Assigned native shader values differ from the proposed physical delta.")
+    _require(a==d, "A protected look field changed in addition to diffuse porcelain albedo.")
+    return {"target":name,"original_linear_rgb":orig,"experimental_linear_rgb":modified,
+            "scope":"Adapter recipe and assigned shader-value snapshots; not an artistic vote."}
+
+
+def _renderer(stage):
+    r,m=stage["r"],stage["m"]
+    got=m["renderer"]
+    saved=r["reopen"]["render_controls"]
+    for field in ("denoising","adaptive_sampling","color_transform","exposure","gamma",
+                  "film_transparent","pixel_aspect","frame"):
+        _require(field in got, "Missing actual capture renderer setting: "+field)
+    _require(got["engine"]=="CYCLES" and got["device"]=="CPU"
+             and (got["width"],got["height"])==_SIZE and got["seed"]==37
+             and type(got["samples"]) is int and 24<=got["samples"]<=128
+             and got["denoising"] is False and got["adaptive_sampling"] is False
+             and got["pixel_aspect"]==[1,1] and got["color_transform"]=="AgX",
+             "Renderer does not meet the bounded paired CPU policy.")
+    mapping={"samples":"samples","seed":"seed","denoising":"denoise",
+             "adaptive_sampling":"adaptive_sampling","color_transform":"view_transform","exposure":"exposure_ev"}
+    _require(saved["dimensions_px"]==list(_SIZE) and saved["percentage"]==100
+             and all(got[k]==saved[v] for k,v in mapping.items()),
+             "Adapter raster controls disagree with the independent reopen.")
+    return got,saved
+
+
+def _saved_scope(control,candidate,change):
+    from copy import deepcopy
+    a=deepcopy(control["r"]["reopen"])
+    b=deepcopy(candidate["r"]["reopen"])
+    target=change["target"]
+    av=a["meshes"][target]["materials"]
+    bv=b["meshes"][target]["materials"]
+    _require(len(av)==len(bv)==1,"Porcelain target must have one unambiguous saved material.")
+    old=_vec(av[0].pop("base_color"),4)
+    new=_vec(bv[0].pop("base_color"),4)
+    _require(math.dist(old[:3],change["original_linear_rgb"])<=2e-6
+             and math.dist(new[:3],change["experimental_linear_rgb"])<=2e-6
+             and old[3]==new[3],"Independently reopened Principled base color does not match the proposed delta.")
+    _require(a==b,"Independent reopen found a protected state change outside porcelain RGB.")
+    return {"status":"bound","base_color_linear_before":list(old),"base_color_linear_after":list(new),
+            "scope":"Reopened state as reported by runtime; only the porcelain base color differs in this receipt."}
+
+
+def _decode_pair_pngs(stage):
+    import numpy as np
+    from PIL import Image
+    from .base import digest
+    import hashlib
+
+    arrays={}
+    for role in stage["m"]["views"]:
+        path=stage["files"][role]
+        attestation=stage["r"]["images"][role]
+        with Image.open(path,formats=["PNG"]) as image:
+            _require(image.size==_SIZE and not getattr(image,"is_animated",False),
+                     "Unexpected image size or multi-frame PNG.")
+            array=np.asarray(image.convert("RGB")).copy()
+        actual=hashlib.sha256(array.tobytes()).hexdigest()
+        _require(actual==attestation["decoded_rgb_sha256"] and digest(path)==attestation["png_sha256"]
+                 and attestation["png_sha256"]==stage["r"]["hashes"][role]
+                 and float(array.std(axis=(0,1)).max())>2,
+                 f"Actual raster readback differs from receipt: {role}.")
+        arrays[role]=array
+    if "alternate_empty" in arrays:
+        _require(not np.array_equal(arrays["alternate_empty"],arrays["alternate"]),
+                 "Empty-well view did not change decoded pixels.")
+    return arrays
+
+
+def _display_crops(spec,a,b,out):
+    from PIL import Image,ImageDraw
+    import numpy as np
+    match = any(w["center_m"]==[-.005,.026] and w["size_m"]==[.038,.030]
+                for w in spec["wells"])
+    if not (match and spec["cameras"]["alternate_m"]==[0,0,.30]
+            and spec["cameras"]["lens_mm"]==55 and spec["body"]["height_m"]==.018):
+        return {"status":"not_sampled","reason":"Documented Stage 1 pixel crop cannot transfer to this framing."}, {}
+    images = a["alternate"],b["alternate"]
+    patches = {}
+    board=Image.new("RGB",(290,190),"#17212c")
+    pen=ImageDraw.Draw(board)
+    pen.text((110,9),"Control",fill="white")
+    pen.text((200,9),"Experiment",fill="white")
+    for j,(label,rect) in enumerate(_CROPS.items()):
+        x0,y0,x1,y1=rect
+        pair=[]
+        pen.text((5,27+78*j),label,fill="white")
+        for i,img in enumerate(images):
+            crop=img[y0:y1,x0:x1]
+            luma=crop @ np.array([.2126,.7152,.0722])
+            pair.append({"median_luma_code":round(float(np.median(luma)),3),
+                         "fraction_any_channel_ge_254":round(float((crop>=254).any(axis=-1).mean()),6)})
+            patch=Image.fromarray(crop)
+            board.paste(patch.resize((patch.width*8,patch.height*8),Image.Resampling.NEAREST),(110+i*90,27+78*j))
+        patches[label]={"bbox_xyxy_px":list(rect),"control":pair[0],"candidate":pair[1]}
+    board.save(out/"porcelain-crops.png")
+    gap={role: round(patches["well2_lip"][role]["median_luma_code"] - patches["well2_floor"][role]["median_luma_code"],3)
+         for role in ("control","candidate")}
+    return {"status":"measured","patches":patches,"lip_minus_floor_code":gap,
+            "scope":"Selected well-2 lip/floor samples in native overhead PNGs, display RGB8 top-left half-open; not physical luminance, perception or artistic proof."}, {"crop_board":"porcelain-crops.png"}
+
+
+def compare_assembly_pair(control_dir, candidate_dir, out, *, expected_spec_sha256=None):
+    """Require documented matched technical controls before observing appearance."""
+    from .base import root_dir, write
+    out=root_dir(out)
+    _require(out.is_dir() and not any(out.iterdir()), "Pair evidence output must already exist and be empty.")
+    default={"schema_version":1,"visual_review":"pending","accepted_state":"unchanged","artifacts":{}}
+    try:
+        a,b=root_dir(control_dir),root_dir(candidate_dir)
+        _require(a!=b, "Need distinct archived control and candidate stages.")
+        control=_read_pair_stage(a,"control")
+        candidate=_read_pair_stage(b,"porcelain_readability")
+        c,d=control["r"],candidate["r"]
+        _require(c["spec_sha256"]==d["spec_sha256"] and c["input_sha256"]==d["input_sha256"]
+                 and control["spec"]==candidate["spec"], "Source or validated spec changed across the pair.")
+        if expected_spec_sha256 is not None:
+            _require(c["spec_sha256"]==expected_spec_sha256, "Pair does not bind the independently pinned spec.")
+        _require(all(c[k]==d[k] for k in ("adapter_sha256","look_sha256","geometry_sha256")),
+                 "Native adapter, geometry or look source revisions differ.")
+        _require(c["reopen"]["version"]==d["reopen"]["version"], "Blender versions differ.")
+        am,bm=control["m"],candidate["m"]
+        for k in ("body","wells","insert","controls"):
+            _require(am[k]==bm[k], f"Protected {k} changed across the pair.")
+        _require(_renderer(control)==_renderer(candidate), "Matched sampling or native render controls changed.")
+        empties=[_check_states(s) for s in (control,candidate)]
+        if not any(empties):
+            raise Pending("Neither admitted stage includes a same-view empty-well witness.")
+        change=_look_pair(am["look"],bm["look"],control["spec"]["body"]["id"])
+        independent_scope=_saved_scope(control,candidate,change)
+        x,y=_decode_pair_pngs(control),_decode_pair_pngs(candidate)
+        display,artifacts=_display_crops(control["spec"],x,y,out)
+    except (Pending,OSError,ImportError) as exc:
+        return default | {"status":"inconclusive","reason":str(exc)}
+    except (ValueError,KeyError,TypeError,AttributeError,OverflowError) as exc:
+        return default | {"status":"rejected","reason":str(exc)}
+    result=default | {
+        "status":"eligible","reason":"Technical compare controls held for the isolated experiment; artistic acceptance remains open.",
+        "material_change":change | {"reopened":independent_scope},
+        "display":display,"empty_well":{"control":empties[0],"candidate":empties[1]},
+        "bindings":{"control_receipt_sha256":control["receipt_sha256"],
+                    "candidate_receipt_sha256":candidate["receipt_sha256"],
+                    "spec_sha256":c["spec_sha256"],"control":c["hashes"],"candidate":d["hashes"]},
+        "artifacts":artifacts | {"report":"comparison.json"},
+    }
+    write(out/"comparison.json",result)
+    return result

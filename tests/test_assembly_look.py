@@ -48,7 +48,8 @@ class AssemblyLookTest(TestCase):
 
         def assign(name, obj, recipe):
             calls.append((name, obj, recipe["role"]))
-            return name + " material"
+            return dict(material_id=name + " material",
+                        assigned_base_color_linear=list(recipe["color_linear"]))
 
         with (patch.object(assembly_look, "_assign_material", side_effect=assign),
               patch.object(assembly_look, "_bind_world", return_value={}),
@@ -60,6 +61,27 @@ class AssemblyLookTest(TestCase):
         self.assertEqual(result["camera_controls"]["camera_hero"]["lens_mm"], 55)
         self.assertEqual(result["surfaces"]["removable"]["material_id"], "removable material")
         self.assertEqual(scene.objects["camera_hero"].data.shift_x, 0)
+
+    def test_porcelain_experiment_differs_only_in_linear_body_albedo(self):
+        original = assembly_look.describe_look(SPEC)
+        candidate = assembly_look.describe_look(SPEC, experiment="porcelain_readability")
+        body_before = original["surfaces"]["body"]["color_linear"]
+        body_after = [value * .76 for value in body_before]
+        delta = candidate["controlled_change"]
+        self.assertEqual(delta, dict(asset_id="body", physical_field="base_color_linear",
+                                     scale=.76, original=body_before, candidate=body_after))
+        self.assertEqual(candidate["surfaces"]["body"]["color_linear"], body_after)
+        candidate["surfaces"]["body"]["color_linear"] = body_before
+        candidate.update(experiment="control", controlled_change=None)
+        self.assertEqual(candidate, original)
+        self.assertEqual(body_before, [.72, .681, .607])
+
+    def test_prohibits_unallowlisted_or_combined_clay_experiment(self):
+        for opts in (dict(experiment="paint_scoop"),
+                     dict(mode="clay", experiment="porcelain_readability")):
+            with self.subTest(opts=opts):
+                with self.assertRaisesRegex(ValueError, "allowlisted"):
+                    assembly_look.describe_look(SPEC, **opts)
 
     def test_protected_or_aliased_or_shared_target_refuses_before_bpy_operations(self):
         protected = deepcopy(SPEC)

@@ -15,6 +15,7 @@ _WINDOW = {
     "color_linear": [.92, .97, 1.0],
 }
 _WORLD = {"color_linear": [.50, .55, .65], "strength": .20}
+_PORCELAIN_READABILITY_SCALE = .76
 _MATERIALS = {
     "porcelain": {"color_linear": [.72, .681, .607], "roughness": .30,
                   "ior": 1.49, "coat_weight": .13, "coat_roughness": .23,
@@ -28,7 +29,7 @@ _MATERIALS = {
 }
 
 
-def describe_look(spec, *, mode="finish"):
+def describe_look(spec, *, mode="finish", experiment="control"):
     """Pure local policy; validated geometry, framing and physical counts stay separate."""
     from copy import deepcopy
 
@@ -36,18 +37,30 @@ def describe_look(spec, *, mode="finish"):
         raise ValueError("Assembly look requires a metric recessed plate.")
     if mode not in ("finish", "clay"):
         raise ValueError("Expected the finish or diagnostic clay look.")
+    if (experiment not in ("control", "porcelain_readability")
+            or (experiment != "control" and mode != "finish")):
+        raise ValueError("Expected an allowlisted finish experiment or the unaltered control.")
     ids = [spec["body"]["id"], spec["insert"]["id"]]
     if len(set(ids)) != 2 or set(ids) & (set(spec["protection"]) | {
             "stage", "window", "camera_hero", "camera_alternate"}):
         raise ValueError("Expected two separate non-protected material targets.")
     roles = ("porcelain", "celadon") if mode == "finish" else ("clay", "clay")
-    return deepcopy(dict(mode=mode, window=_WINDOW, ambient=_WORLD, display="AgX",
-                         exposure_ev=0.0,
+    result = deepcopy(dict(mode=mode, experiment=experiment, controlled_change=None,
+                         window=_WINDOW, ambient=_WORLD, display="AgX", exposure_ev=0.0,
                          surfaces={asset: dict(role=role, **_MATERIALS[role])
                                    for asset, role in zip(ids, roles)},
                          limits=["No photographic judgment from receipt.",
                                  "No underside-specific finish or baked texture.",
                                  "World/power are an authored cloudy-window proxy, not measured illuminance."]))
+    if experiment == "porcelain_readability":
+        body, _ = ids
+        before = result["surfaces"][body]["color_linear"]
+        after = [value * _PORCELAIN_READABILITY_SCALE for value in before]
+        result["surfaces"][body]["color_linear"] = after
+        result["controlled_change"] = dict(asset_id=body, physical_field="base_color_linear",
+                                          scale=_PORCELAIN_READABILITY_SCALE,
+                                          original=list(before), candidate=list(after))
+    return result
 
 
 def _assign_material(asset, obj, recipe):
@@ -72,7 +85,8 @@ def _assign_material(asset, obj, recipe):
         shader.inputs[socket].default_value = value
     obj.data.materials.clear()
     obj.data.materials.append(material)
-    return material.name
+    return dict(material_id=material.name,
+                assigned_base_color_linear=list(shader.inputs["Base Color"].default_value)[:3])
 
 
 def _bind_window(scene, recipe):
@@ -142,9 +156,9 @@ def _camera_controls(scene):
     return data
 
 
-def tune_scene(scene, spec, objects, *, mode="finish"):
+def tune_scene(scene, spec, objects, *, mode="finish", experiment="control"):
     """Apply initial look without changing protected camera/stage or geometry."""
-    look = describe_look(spec, mode=mode)
+    look = describe_look(spec, mode=mode, experiment=experiment)
     for name in look["surfaces"]:
         obj = objects[name]
         if (obj.name != name or scene.objects.get(name) != obj
@@ -156,5 +170,5 @@ def tune_scene(scene, spec, objects, *, mode="finish"):
     look["window"] = _bind_window(scene, look["window"])
     look["ambient"] = _bind_world(scene, look["ambient"], look["display"], look["exposure_ev"])
     for name, recipe in look["surfaces"].items():
-        recipe["material_id"] = _assign_material(name, objects[name], recipe)
+        recipe.update(_assign_material(name, objects[name], recipe))
     return look

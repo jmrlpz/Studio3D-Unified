@@ -120,13 +120,21 @@ def execute(args):
                 corrected_path = _artifact(candidate_dir, candidate["artifacts"]["scene"])
                 result["candidate"]["scene_sha256"] = digest(corrected_path)
                 if args.engine != "three":
-                    candidate_render_dir = out / "candidate-native"
-                    if "source" not in result["preview"].get("artifacts", {}) and args.engine == "auto":
+                    baseline = result.get("fallback", result["preview"])
+                    if args.engine == "auto" and "fallback" not in result:
                         matched_base_dir = out / "baseline-native"
-                        result["baseline_native"] = _stage(matched_base_dir, build_native, scene_path)
-                    result["candidate_native"] = _stage(candidate_render_dir, build_native, corrected_path)
-                    require(digest(corrected_path) == result["candidate"]["scene_sha256"],
-                            "Candidate preview changed its scene input")
+                        baseline = _stage(matched_base_dir, build_native, scene_path)
+                        result["baseline_native"] = baseline
+                    if baseline.get("status") == "rendered":
+                        candidate_render_dir = out / "candidate-native"
+                        result["candidate_native"] = _stage(candidate_render_dir, build_native, corrected_path)
+                        require(digest(corrected_path) == result["candidate"]["scene_sha256"],
+                                "Candidate preview changed its scene input")
+                    else:
+                        result["candidate_native"] = {
+                            "status": "skipped",
+                            "reason": "A matched baseline could not render; no duplicate native attempt.",
+                        }
     else:
         result["handoff"] = {"status": built["status"], "observations": built.get("observations", [])}
         if args.apply_scoped:

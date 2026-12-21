@@ -137,6 +137,69 @@ def validate_spec(spec: dict) -> dict:
     return deepcopy(spec)
 
 
+SCOOP_PINCHTAB = "scoop_pinchtab"
+_PINCH_MIN_LENGTH_M, _PINCH_MAX_LENGTH_M = .014, .0166
+_PINCH_ROOT_WIDTH_M = .005
+_PINCH_FACE_WIDTH_M = .004
+_PINCH_APPROACH_EACH_M = .007
+_PINCH_MIN_RISE_M, _PINCH_MAX_RISE_M = .0025, .0034
+_PINCH_RIM_MARGIN_M = .0005
+
+
+def validate_insert_feature(spec: dict, feature_id: str, *, target_id: str | None = None) -> dict:
+    """Explicit lab-only eligibility for one feature; never an Assembly.v1 field.
+
+    A nominal vertical/footprint screen is not an evaluated mesh or hand
+    access test. The authoring and reopened-mesh gates must independently
+    check the sampled section, sealed root, exterior and insertion envelope.
+    """
+    _need(type(feature_id) is str and feature_id == SCOOP_PINCHTAB,
+          "Unknown insert feature; only the explicit scoop_pinchtab lab proposal is supported.")
+    data = validate_spec(spec)
+    insert = data["insert"]
+    target = insert["id"] if target_id is None else _id(target_id)
+    _need(target == insert["id"] and target not in data["protection"],
+          "The pinch cue may target only the separate seated insert; body, wells and protected roles are out of scope.")
+    well = next(w for w in data["wells"] if w["id"] == insert["well_id"])
+    depth = well["depth_m"]
+    rim = insert["seated_top_m"]
+    # These are the existing hollow insert recipe's nominal floor/stock,
+    # not measurements of a modified or reopened mesh.
+    pocket_bottom = data["body"]["height_m"] - depth
+    scoop_bottom = pocket_bottom + .00022
+    floor_stock = min(.0012, (rim - scoop_bottom) * .30)
+    inner_floor = scoop_bottom + floor_stock
+    usable_rise = rim - inner_floor - _PINCH_RIM_MARGIN_M
+    _need(usable_rise >= _PINCH_MIN_RISE_M,
+          "The insert is too shallow for a 2.5 mm rise while staying 0.5 mm below its rim.")
+
+    wall_stock = min(.00125, depth * .21)
+    inset = insert["clearance_m"] + wall_stock * 1.45
+    # Optimistic cross-section AABB: real floor taper, the concave notch
+    # and tip placement can reduce free space. A pass grants no fit claim.
+    footprint = [span - 2 * inset for span in well["size_m"]]
+    _need(footprint[0] >= _PINCH_MIN_LENGTH_M
+          and footprint[1] >= _PINCH_ROOT_WIDTH_M + 2 * _PINCH_APPROACH_EACH_M,
+          "The insert footprint is too narrow or short for the pinch cue and its short-axis approach corridors.")
+    return {
+        "feature_id": SCOOP_PINCHTAB, "status": "eligible_preflight",
+        "target_id": target, "well_id": well["id"], "units": "m",
+        "purpose": "A recessed lift cue with opposed faces and a rounded root, not an ergonomic approval.",
+        "bounds": {
+            "long_axis_m": [_PINCH_MIN_LENGTH_M, min(_PINCH_MAX_LENGTH_M, footprint[0])],
+            "short_axis_root_m": _PINCH_ROOT_WIDTH_M, "short_axis_crest_m": _PINCH_FACE_WIDTH_M,
+            "rise_above_inner_floor_m": [_PINCH_MIN_RISE_M, min(_PINCH_MAX_RISE_M, usable_rise)],
+            "min_rim_margin_m": _PINCH_RIM_MARGIN_M, "nominal_approach_each_side_m": _PINCH_APPROACH_EACH_M,
+        },
+        "nominal": {"inner_floor_m": inner_floor, "rim_m": rim,
+                    "optimistic_inner_aabb_span_m": footprint},
+        "preserves": ["source sidecar bytes", "insert exterior/profile/rim", "body/socket",
+                      "materials", "protected controls"],
+        "limitations": "Only a preflight screen. Require measured section, connected evaluated shell, unchanged fit and review of lift accessibility; human grip is unverified.",
+        "acceptance": "experimental_not_adopted",
+    }
+
+
 def plan(brief: str) -> dict:
     """Map a supported positive contract to parameters, or preserve native scope."""
     _need(isinstance(brief, str) and brief.strip() and len(brief.encode("utf-8")) <= 16384,

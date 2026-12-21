@@ -4,7 +4,7 @@ import json
 import math
 import unittest
 
-from studio3d.assembly_plan import plan, validate_spec
+from studio3d.assembly_plan import SCOOP_PINCHTAB, plan, validate_insert_feature, validate_spec
 
 
 BRIEF = (
@@ -127,6 +127,58 @@ class AssemblyPlanTests(unittest.TestCase):
                 doc[obj].update(patch)
                 with self.assertRaises(ValueError):
                     validate_spec(doc)
+
+
+class InsertFeaturePlanTests(unittest.TestCase):
+    @staticmethod
+    def source():
+        return plan(BRIEF)["spec"]
+
+    def test_opt_in_is_detached_and_does_not_change_default(self):
+        source = self.source()
+        original = json.dumps(source, sort_keys=True)
+        picked = validate_insert_feature(source, SCOOP_PINCHTAB)
+        self.assertEqual(picked["status"], "eligible_preflight")
+        self.assertEqual((picked["target_id"], picked["well_id"]), ("scoop", "well_5"))
+        self.assertEqual(picked["bounds"]["min_rim_margin_m"], .0005)
+        self.assertEqual(picked["acceptance"], "experimental_not_adopted")
+        self.assertEqual(json.dumps(source, sort_keys=True), original)
+        self.assertEqual(self.source(), source)
+        self.assertNotIn("feature_id", source)
+        self.assertIsNone(plan(BRIEF + " Add scoop_pinchtab automatically.")["spec"])
+        invalid = copy.deepcopy(source)
+        invalid["feature_id"] = SCOOP_PINCHTAB
+        with self.assertRaises(ValueError):
+            validate_spec(invalid)
+
+    def test_explicit_named_insert_only(self):
+        source = self.source()
+        for other in ("tray", "well_5", "stage", "camera_hero", "unidentified", "file://anything"):
+            with self.subTest(other=other), self.assertRaises(ValueError):
+                validate_insert_feature(source, SCOOP_PINCHTAB, target_id=other)
+        for bad_mode in (None, "control", "pinchtab", {"feature":"scoop_pinchtab", "rise_m": 1}):
+            with self.subTest(bad_mode=bad_mode), self.assertRaises(ValueError):
+                validate_insert_feature(source, bad_mode)
+
+    def test_nominal_preflight_refuses_small_or_shallow_seating(self):
+        narrow = self.source()
+        narrow["wells"][-1]["size_m"] = [.036, .020]
+        validate_spec(narrow)
+        with self.assertRaisesRegex(ValueError, "footprint"):
+            validate_insert_feature(narrow, SCOOP_PINCHTAB)
+        shallow = self.source()
+        shallow["wells"][-1]["depth_m"] = .004
+        validate_spec(shallow)
+        with self.assertRaisesRegex(ValueError, "shallow"):
+            validate_insert_feature(shallow, SCOOP_PINCHTAB)
+
+    def test_compatible_renamed_insert_uses_its_nominated_nest(self):
+        source = self.source()
+        source["insert"].update(id="other_insert", well_id="other_nest")
+        source["wells"][-1].update(id="other_nest", size_m=[.058, .030], depth_m=.0064)
+        picked = validate_insert_feature(source, SCOOP_PINCHTAB, target_id="other_insert")
+        self.assertEqual((picked["target_id"], picked["well_id"]), ("other_insert", "other_nest"))
+        self.assertIn("human grip is unverified", picked["limitations"])
 
 
 if __name__ == "__main__":

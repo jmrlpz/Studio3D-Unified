@@ -203,7 +203,7 @@ def _draft(spec,s,experiment):
     scoop['removable']='Separate mesh; lift or toggle off to expose well'
     scoop['well_id']=well['id']
     feature=None
-    if experiment=='scoop_pinchtab':
+    if experiment in ('scoop_pinchtab','scoop_access_probe'):
         tab_pts,tab_faces,root,info=plan_pinchtab(insert,well,h)
         operand=_object(insert['id']+'__pinch_profile',(tab_pts,tab_faces),cutters)
         operand.hide_render=True
@@ -228,10 +228,12 @@ def _arguments(args):
     src,out,mode=args[:3]
     experiment=args[3] if len(args)>3 else 'control'
     state=args[4] if len(args)>4 else 'seated'
-    if mode not in ('render','mesh') or experiment not in ('control','porcelain_readability','scoop_pinchtab'):
+    if mode not in ('render','mesh') or experiment not in ('control','porcelain_readability','scoop_pinchtab','scoop_access_probe'):
         raise ValueError('Unsupported build mode or finish experiment')
     if state not in ('seated','seated_and_empty') or (state=='seated_and_empty' and mode!='render'):
         raise ValueError('Empty-well reference is only an optional render state')
+    if experiment=='scoop_access_probe' and mode!='mesh':
+        raise ValueError('Access diagnostics must use mesh-only mode')
     return Path(src),Path(out),mode,experiment,state=='seated_and_empty'
 
 
@@ -254,7 +256,7 @@ def _run(src,out,mode,experiment='control',include_empty=False):
     alt=_camera(s,'camera_alternate',c['alternate_m'],c['aim_m'],c['lens_mm'])
     s.camera=hero
     bpy.context.view_layer.update()
-    look_experiment='control' if experiment=='scoop_pinchtab' else experiment
+    look_experiment='control' if experiment in ('scoop_pinchtab','scoop_access_probe') else experiment
     look=_look(s,spec,{tray.name:tray,scoop.name:scoop,'stage':stage},look_experiment)
     s.render.engine='CYCLES'
     s.cycles.device='CPU'
@@ -325,6 +327,14 @@ def _run(src,out,mode,experiment='control',include_empty=False):
         sweep_samples=len(sweep),sweep=sweep,**prediction)
     if feature and (ins['swept_overlap_pairs'] or ins['feature']['evaluated_headroom_m']<.0005):
         raise ValueError('Pinch saddle failed seated/sampled fit or protected rim headroom')
+    access=None
+    if experiment=='scoop_access_probe':
+        from studio3d.assembly_access import plan_access
+        from adapters.assembly_access_probe import evaluate_access
+        path=plan_access(spec)
+        if path.get('status') in ('blocked','refused'):
+            raise ValueError(path['reason'])
+        access=evaluate_access(path,(p,f,body),(q,g,ins),ins['feature'],src)
     window=s.objects['window']
     bg=s.world.node_tree.nodes.get('Background')
     world=dict(color_linear=list(bg.inputs['Color'].default_value),
@@ -390,6 +400,8 @@ def _run(src,out,mode,experiment='control',include_empty=False):
                      'Discrete static BVH intersections do not certify the full insertion path.',
                      'Measured contact footprint is a flat support proxy, not a rocking simulation.',
                      'Concavity described by draft contour, not a fitted native recess contour.'])
+    if access is not None:
+        artifact['access']=access
     (out/'measurements.json').write_text(json.dumps(artifact,allow_nan=False,indent=2),encoding='utf8')
 
 

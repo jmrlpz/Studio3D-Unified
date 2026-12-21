@@ -68,7 +68,12 @@ def evaluated(o):
             bm.free()
     finally:
         e.to_mesh_clear()
+def modifier_readback(o):
+    return [{"name":m.name,"type":m.type,"operation":getattr(m,"operation",None),
+             "solver":getattr(m,"solver",None),"operand":m.object.name if getattr(m,"object",None) else None,
+             "show_render":m.show_render,"show_viewport":m.show_viewport} for m in o.modifiers]
 m={o.name:{"data":o.data.name,"vertices":len(o.data.vertices),"faces":len(o.data.polygons),
+    "modifiers":modifier_readback(o),
     "hide_render":o.hide_render,"hide_viewport":o.hide_viewport,"hidden_in_layer":o.hide_get(),
     "materials":[material_readback(x) for x in o.data.materials if x],"matrix_world":matrix(o),
     **(evaluated(o) if not (o.hide_render or o.hide_viewport or o.hide_get()) else {})}

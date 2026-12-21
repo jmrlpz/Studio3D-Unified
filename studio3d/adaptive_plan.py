@@ -1,5 +1,6 @@
 """Offline adaptive routing. A plan is not an execution or a capability probe."""
 from copy import deepcopy
+import math
 import re
 import unicodedata
 
@@ -280,3 +281,89 @@ def after_preview(plan: dict, preview: dict) -> dict:
         "evidence_source": "trusted preview stage receipt; no model capability probe",
     }
     return result
+
+_FINISH_KIND = "weak_directional_finish"
+_FINISH_PRESET = {"kind": "brushed_metal", "asset_id": "upright", "axis": "z", "spacing_m": 0.0002}
+
+
+def _hash(value):
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def _finish_witness(row):
+    """Read a trusted observation envelope only; this is not file/quality validation."""
+    if not isinstance(row, dict) or row.get("kind") != _FINISH_KIND or row.get("status") != "observed" or row.get("asset_id") != "upright":
+        return None
+    artifact, capture = row.get("artifact"), row.get("capture")
+    if not isinstance(artifact, dict) or not isinstance(capture, dict):
+        return None
+    if (artifact.get("view") not in ("hero", "alternate")
+            or artifact.get("size_px") != [256, 192]
+            or not all(_hash(artifact.get(key)) for key in ("sha256", "scene_sha256", "receipt_sha256"))
+            or capture.get("status") != "rendered"
+            or capture.get("observed_backend") != _RENDERED_BACKENDS["blender"]
+            or capture.get("contact_pass") is not True):
+        return None
+    region = artifact.get("bbox_xyxy_px")
+    if not isinstance(region, list) or len(region) != 4 or not all(type(v) is int for v in region):
+        return None
+    x0, y0, x1, y1 = region
+    if not (0 <= x0 < x1 <= 256 and 0 <= y0 < y1 <= 192):
+        return None
+    detail = row.get("observation")
+    if not isinstance(detail, str) or not detail.strip() or len(detail) > 500:
+        return None
+
+    wall = capture.get("elapsed_s")
+    cost = None
+    if type(wall) in (int, float) and 0 < wall <= 3600 and math.isfinite(wall):
+        cost = {"wall_seconds": wall, "scope": "Archived source capture stage; not the finish experiment."}
+    return {
+        "kind": _FINISH_KIND, "asset_id": "upright", "observation": detail.strip(),
+        "view": artifact["view"], "size_px": artifact["size_px"].copy(),
+        "bbox_xyxy_px": region.copy(), "coordinates": "top-left, half-open display-pixel ROI",
+        "artifact_sha256": artifact["sha256"], "scene_sha256": artifact["scene_sha256"],
+        "receipt_sha256": artifact["receipt_sha256"], "observed_backend": capture["observed_backend"],
+        "observed_cost": cost,
+    }
+
+
+def choose_finish(plan: dict, observations: list[dict]) -> dict:
+    """Decide one optional native test from a trusted, independently bound visual observation.
+
+    Source capture and scene/artifact hashes are identity evidence, not a claim
+    their bytes were read here. The caller verifies them and owns any experiment.
+    """
+    hold = {"status": "none", "preset": None, "max_attempts": 0, "accepted_state": "unchanged"}
+    route = plan["route"]
+    direction = plan["brief"]
+    scope = direction["constraints"]
+    if (route["kind"] != "bench_stand"
+            or direction["intent"].get("surface_intent", {}).get("upright") != "brushed brass"
+            or scope.get("edit_scope") != ["upright"]
+            or "upright" in scope.get("protected", [])):
+        return hold | {"reason": "Keep native handoff or existing material; no authorized brushed-brass fixture target."}
+    if route["requested_engine"] not in ("auto", "blender"):
+        return hold | {"reason": "This scoped comparison needs Blender; do not override the requested renderer."}
+
+    witnesses = (_finish_witness(row) for row in observations) if isinstance(observations, list) else ()
+    witness = next((row for row in witnesses if row is not None), None)
+    if witness is None:
+        return hold | {"reason": "No bound upright finish observation on a rendered, contact-verified native view."}
+    return {
+        "status": "proposed", "preset": _FINISH_PRESET.copy(), "max_attempts": 1,
+        "requested_engine": route["requested_engine"], "test_engine": "blender",
+        "accepted_state": "unchanged",
+        "reason": "The reviewed upright has weak directional finish evidence. Test a restrained longitudinal brush without changing its geometry or the light rig.",
+        "evidence": witness,
+        "estimated_cost": {"wall_seconds_range": [8, 45],
+                           "scope": "Two local CPU native stages at 256x192 (two views, save/reopen/GLB check); estimate only, not token or call count."},
+        "comparison": {
+            "comparison_mode": True,
+            "views": ["hero", "alternate"],
+            "controls": ["same corrected scene", "camera", "lights", "AgX", "samples", "seed", "denoise"],
+            "portable_scope": "Do not assume the native directional shader transfers to GLB.",
+        },
+        "retain_if": "Native reopen and unchanged protected state pass; full footprint remains supported within 0.2 mm. Human matched-view review must still prefer the machining cue without coarse grooves.",
+        "stop_if": "Unbound or mismatched evidence, technical regression or no clear finish improvement. Retain the prior accepted source; no automatic adoption.",
+    }

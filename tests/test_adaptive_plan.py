@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from studio3d.adaptive_plan import after_preview, plan
+from studio3d.adaptive_plan import after_preview, choose_finish, plan
 
 
 BRIEF = (
@@ -156,6 +156,68 @@ class RealizedPreviewTests(unittest.TestCase):
         self.assertEqual(out["realized_preview"]["status"], "skipped")
         self.assertEqual(out["realized_preview"]["attempts"], [])
         self.assertIsNone(out["realized_preview"]["fallback"])
+
+
+class ScopedFinishTests(unittest.TestCase):
+    @staticmethod
+    def observation():
+        return {
+            "kind": "weak_directional_finish", "status": "observed",
+            "asset_id": "upright", "observation": "The brass face lacks a consistent lengthwise machining cue.",
+            "artifact": {"view": "hero", "size_px": [256, 192], "bbox_xyxy_px": [120, 42, 133, 109],
+                         "sha256": "a" * 64, "scene_sha256": "b" * 64, "receipt_sha256": "c" * 64},
+            "capture": {"status": "rendered", "observed_backend": "blender-cycles-cpu",
+                        "contact_pass": True, "elapsed_s": 3.2},
+        }
+
+    def test_bound_weak_finish_proposes_one_native_only_derivative(self):
+        desired = plan(BRIEF)
+        out = choose_finish(desired, [self.observation(), self.observation()])
+        self.assertEqual(out["status"], "proposed")
+        self.assertEqual(out["preset"], {"kind": "brushed_metal", "asset_id": "upright",
+                                        "axis": "z", "spacing_m": .0002})
+        self.assertEqual(out["max_attempts"], 1)
+        self.assertEqual(out["accepted_state"], "unchanged")
+        self.assertEqual(out["comparison"]["views"], ["hero", "alternate"])
+        self.assertEqual(out["evidence"]["observed_cost"]["wall_seconds"], 3.2)
+        self.assertNotEqual(out["estimated_cost"], out["evidence"]["observed_cost"])
+        self.assertIn("not the finish experiment", out["evidence"]["observed_cost"]["scope"])
+        self.assertEqual(desired["route"]["requested_engine"], "auto")
+        self.assertNotIn("preset", desired)
+
+    def test_no_shader_for_unmeasured_or_unbound_evidence(self):
+        for field, bad in [
+            ("kind", "render_failed"), ("status", "unknown"), ("asset_id", "base"),
+            ("observation", ""), ("artifact", {}), ("capture", {}),
+        ]:
+            row = self.observation()
+            row[field] = bad
+            with self.subTest(field=field):
+                self.assertIsNone(choose_finish(plan(BRIEF), [row])["preset"])
+        for field, bad in [("status", "diagnostic"), ("contact_pass", False),
+                           ("observed_backend", "three-webgl2")]:
+            row = self.observation()
+            row["capture"][field] = bad
+            with self.subTest(capture=field):
+                self.assertIsNone(choose_finish(plan(BRIEF), [row])["preset"])
+        for field, bad in [("sha256", "missing"), ("scene_sha256", ""), ("view", "withheld"),
+                           ("bbox_xyxy_px", [1, 1, 300, 180])]:
+            row = self.observation()
+            row["artifact"][field] = bad
+            with self.subTest(artifact=field):
+                self.assertIsNone(choose_finish(plan(BRIEF), [row])["preset"])
+        self.assertIsNone(choose_finish(plan(BRIEF), [])["preset"])
+
+    def test_no_shader_for_explicit_three_or_native_handoff(self):
+        rows = [self.observation()]
+        self.assertIsNone(choose_finish(plan(BRIEF, engine="three"), rows)["preset"])
+        self.assertIsNone(choose_finish(plan("Make a spinning motor."), rows)["preset"])
+        self.assertEqual(choose_finish(plan(BRIEF, engine="blender"), rows)["requested_engine"], "blender")
+
+    def test_no_shader_for_protected_target(self):
+        desired = plan(BRIEF)
+        desired["brief"]["constraints"]["protected"].append("upright")
+        self.assertIsNone(choose_finish(desired, [self.observation()])["preset"])
 
 
 if __name__ == "__main__":

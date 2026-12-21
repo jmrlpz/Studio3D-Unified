@@ -264,8 +264,10 @@ class AdaptiveWorkflow(unittest.TestCase):
         scoped = self.receipt(source, scoped_out, '--engine', 'blender', '--apply-scoped', env=env)
         self.assertEqual(scoped['status'], 'partial')
         self.assertEqual(scoped['preview']['status'], 'unavailable')
-        self.assertEqual(scoped['candidate_native']['status'], 'unavailable')
-        self.assertIsNone(scoped['candidate_native']['observed_backend'])
+        self.assertEqual(scoped['candidate_native']['status'], 'skipped')
+        self.assertIn('no duplicate', scoped['candidate_native']['reason'].lower())
+        self.assertFalse((scoped_out/'candidate-native').exists())
+        self.assertIsNone(scoped['candidate_native'].get('observed_backend'))
         self.assertNotIn('fallback', scoped)
         self.assertIsInstance(scoped['status_details'], list)
         self.assertTrue(scoped['status_details'])
@@ -274,6 +276,20 @@ class AdaptiveWorkflow(unittest.TestCase):
         self.assertIn('native', reasons)
         self.assertEqual(no_scope['scene']['sha256'], scoped['scene']['sha256'])
         self.audit_sibling(scoped_out, scoped)
+
+        # Missing both backends must not retry the native baseline or launch
+        # candidate-native just because the geometric sibling exists.
+        env['STUDIO3D_CHROME'] = str(missing.with_name('nonexistent-chromium-for-availability-test'))
+        auto_out = source.with_name('scoped-auto-without-renderers')
+        auto = self.receipt(source, auto_out, '--engine', 'auto', '--apply-scoped', env=env)
+        self.assertEqual(auto['status'], 'partial')
+        self.assertEqual(auto['fallback']['status'], 'unavailable')
+        attempts = auto['plan']['realized_preview']['attempts']
+        self.assertEqual([attempt['route'] for attempt in attempts], ['three', 'blender'])
+        self.assertEqual(auto['candidate_native']['status'], 'skipped')
+        self.assertFalse((auto_out/'baseline-native').exists())
+        self.assertFalse((auto_out/'candidate-native').exists())
+        self.audit_sibling(auto_out, auto)
 
     def test_stale_lens_control_refused_before_creating_candidate(self):
         self.require_scoped()

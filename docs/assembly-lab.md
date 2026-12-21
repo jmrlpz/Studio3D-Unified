@@ -118,6 +118,39 @@ ordinary views. Engineering eligibility is separate from that decision.
 Rollback requires no edit: reopen the saved control `.blend` by path and
 hash and do not overwrite or promote either derivative automatically.
 
+## Moving-gauge access check
+
+The bowl's static clearance is not proof that anything can enter from above.
+The access lab locks two identical rounded flat-jaw gauges, their intended
+opposed approach, near-face stops and sample interval *before* inspecting
+the result. It checks a descent from above the rim, a symmetric close,
+and, when recorded, the reverse poses. The gauges are repeatable engineering
+shapes, not fingers. A result cannot establish comfort, grip force, actual
+finger access, or clearance between all sampled positions.
+
+Keep the previously verified seated scoop, original fixture bytes and
+observer settings. Require actual evaluated pad/solid intersection checks
+with the stated containment coverage, rather than only a plan, a static
+disc proxy, or an image. Note the first blocked phase, opposing side,
+solid ID, sample position and any available clearance witness. Lock one
+baseline before considering relief. If the control clears, no cut is
+justified. If the obstruction cannot be isolated to an allowed rim
+region, the seat/face margin is too small, or the proof is incomplete,
+retain the old source rather than shrinking pads or changing the test path.
+
+A possible authorized local cut must be a separate editable derivative
+with the same registered approach test. Check the protected stage, window,
+cameras, outer boundary, support and remaining wells; confirm the seated
+fit and existing sampled removal check again. No new look render is needed
+if a geometry gate blocks the trial. Do not promote a trial automatically,
+or call an analytic-only result a native clear path.
+
+The ordinary assembly CLI does not run this gauge experiment. For a
+published access run, use its separately recorded lab invocation and
+read-only archive audit; keep the original spec, prior source and all
+negative evidence. Open the previously accepted seated source by its saved
+path and hash to roll back, never by overwriting the derivative.
+
 ## Fair comparison
 
 Keep shared inputs and renderer/device, base/stage/light, view settings,

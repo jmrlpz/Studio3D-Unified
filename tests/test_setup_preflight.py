@@ -31,3 +31,33 @@ class OfflinePreflight(unittest.TestCase):
             self.assertEqual(result.returncode, 3)
             self.assertIn("vendor/npm", result.stderr)
             self.assertFalse((root / ".venv").exists())
+
+
+POWERSHELL = shutil.which("pwsh") or shutil.which("powershell") or shutil.which("powershell.exe")
+
+@unittest.skipUnless(POWERSHELL, "PowerShell is not installed")
+class WindowsOfflinePreflight(unittest.TestCase):
+    def _run_missing_cache(self, core_only):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            script = root / "Setup.ps1"
+            shutil.copyfile(ROOT / "Setup.ps1", script)
+            args = [POWERSHELL, "-NoProfile", "-NonInteractive", "-File", str(script), "-Offline"]
+            expected = "vendor/python"
+            if core_only:
+                args.append("-CoreOnly")
+            else:
+                cache = root / "vendor" / "python"
+                cache.mkdir(parents=True)
+                (cache / "placeholder.whl").touch()
+                expected = "vendor/npm"
+            result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(expected, result.stdout + result.stderr)
+            self.assertFalse((root / ".venv").exists())
+
+    def test_no_wheel_cache(self):
+        self._run_missing_cache(True)
+
+    def test_full_offline_without_npm_cache(self):
+        self._run_missing_cache(False)

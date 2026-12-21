@@ -174,3 +174,120 @@ def insert_mesh(insert,well,height):
         clearance_measurement_basis='outer ring vertices and edge midpoints vs matching analytic cavity cross sections',
         vertical_floor_gap_m=bottom-floor, floor_thickness_m=bottom_thickness,
         nominal_wall_thickness_m=wall)
+
+
+def _axis_loop(length, width, radius, center, major):
+    poly=rounded_rectangle(length,width,radius,arc=8)
+    if major:
+        # Rotate rather than mirror the polygon so the loft stays CCW.
+        return [(center[0]-v,center[1]+u) for u,v in poly]
+    return [(center[0]+u,center[1]+v) for u,v in poly]
+
+
+def _corridors(poly, center, axis, length, pinch_width):
+    other=1-axis
+    values=[[],[]]
+    for place in [-.2,0,.2]:
+        x=center[axis]+place*length
+        hits=[]
+        for a,b in zip(poly,poly[1:]+poly[:1]):
+            if (a[axis]>x)!=(b[axis]>x):
+                t=(x-a[axis])/(b[axis]-a[axis])
+                hits.append(a[other]+t*(b[other]-a[other]))
+        below=[y for y in hits if y<center[other]]
+        above=[y for y in hits if y>center[other]]
+        if not below or not above:
+            return [0.,0.]
+        values[0].append(center[other]-max(below)-pinch_width/2)
+        values[1].append(min(above)-center[other]-pinch_width/2)
+    return [min(v) for v in values]
+
+
+def plan_pinchtab(insert,well,height):
+    """Draft a rooted internal pinch saddle; never expand the insert exterior.
+
+    The artificial 7 mm discs are conservative horizontal access witnesses
+    against the inner-floor outline, not a 3D fingertip or comfort test.
+    """
+    verts,faces,base=insert_mesh(insert,well,height)
+    inner_floor=[verts[j] for j in faces[-1]]
+    floor=inner_floor[0][2]
+    outline=[(p[0],p[1]) for p in inner_floor]
+    rim=insert['seated_top_m']
+    relief=min(.0034,rim-floor-.00065)
+    if relief<.0025:
+        raise ValueError('Insert too shallow for a 2.5 mm saddle below the protected rim')
+    major=int(well['size_m'][1]>well['size_m'][0])
+    pinch=1-major
+    length=.015
+    width=.004
+    pad_r=.0035
+    pad_offset=width/2+pad_r+.00030
+    root_margin=.00060
+    site=None
+    for bias in (.22,.18,.26,.14):
+        candidate=list(well['center_m'])
+        candidate[major]+=bias*well['size_m'][major]
+        root=_axis_loop(.0166,.005,.0022,candidate,major)
+        points=_profile_samples(root)
+        if not all(inside_outline(p,outline) and outline_distance(p,outline)>=root_margin
+                   for p in points):
+            continue
+        corridors=_corridors(outline,candidate,major,length,width)
+        if min(corridors)<2*pad_r+.00030:
+            continue
+        pad_margin=float('inf')
+        for sign in (-1,1):
+            c=candidate.copy()
+            c[pinch]+=sign*pad_offset
+            samples=[(c[0]+pad_r*math.cos(i*math.tau/32),c[1]+pad_r*math.sin(i*math.tau/32))
+                     for i in range(32)]
+            if not all(inside_outline(p,outline) for p in samples):
+                break
+            pad_margin=min(pad_margin,min(outline_distance(p,outline) for p in samples))
+        else:
+            if pad_margin>=.00015:
+                site=(candidate,root,corridors,pad_margin)
+                break
+    if site is None:
+        raise ValueError('Insert inner floor or opposed approach corridors are too narrow for the saddle')
+    center,root,corridors,pad_margin=site
+    embed=min(.00050,.44*base['floor_thickness_m'])
+    foot=floor-embed
+    top=floor+relief
+    fillet=min(.00070,.24*relief)
+    profile=[
+        (foot,root),
+        (floor+fillet*.13,root),
+        (floor+fillet,_axis_loop(length,width,.0016,center,major)),
+        (top-fillet,_axis_loop(length,width,.0016,center,major)),
+        (top-fillet*.34,_axis_loop(.0147,.0037,.0015,center,major)),
+        (top,_axis_loop(.0138,.00285,.0013,center,major)),
+    ]
+    points,polygons=loft(profile)
+    rec=dict(id='scoop_pinchtab',target_id=insert['id'],union='EXACT',
+        bounds_m=[[fn(p[i] for p in points) for i in range(3)] for fn in (min,max)],
+        major_axis='xy'[major],center_m=center,length_m=length,pinch_width_m=width,
+        root_length_m=.0166,root_width_m=.005,root_embed_m=embed,
+        inner_floor_z_m=floor,top_z_m=top,headroom_m=rim-top,
+        height_above_inner_floor_m=relief,accessible_face_height_m=relief-2*fillet,
+        short_axis_clearance_m=corridors,
+        artificial_pad_proxy=dict(checked=True,diameter_m=2*pad_r,clearance_m=pad_margin,
+            basis='two 32-point horizontal discs in conservative inner-floor outline, not hand kinematics'))
+    return points,polygons,root,rec
+
+
+def exterior_samples(vertices,faces):
+    """Deterministic witnesses of outside shell plus its lip, excluding bowl floor."""
+    n=len(faces[0])
+    outside_rings=len(vertices)//n - 4  # insert_mesh appends four inside rings.
+    if outside_rings<2:
+        raise ValueError('Insert exterior requires explicit outer sections')
+    result=[]
+    for f in faces[:1+outside_rings*n]:
+        points=[vertices[i] for i in f]
+        result.extend(points)
+        result.extend(tuple((a[k]+b[k])*.5 for k in range(3))
+                      for a,b in zip(points,points[1:]+points[:1]))
+        result.append(tuple(sum(p[k] for p in points)/len(points) for k in range(3)))
+    return sorted(set(result))

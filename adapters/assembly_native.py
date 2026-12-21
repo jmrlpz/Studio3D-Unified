@@ -1,8 +1,9 @@
 """Trusted Blender entrypoint.
 
--- SPEC_JSON OUT_DIR render|mesh [control|porcelain_readability]
+-- SPEC_JSON OUT_DIR render|mesh [control|porcelain_readability|scoop_pinchtab]
                                 [seated|seated_and_empty]
 """
+import hashlib
 import json
 import math
 import sys
@@ -15,7 +16,8 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from studio3d.assembly_geometry import (
-    body_mesh, concave_turns, insert_mesh, kidney_outline, well_mesh,
+    body_mesh, concave_turns, exterior_samples, insert_mesh, inside_outline,
+    kidney_outline, outline_distance, plan_pinchtab, well_mesh,
 )
 
 
@@ -95,7 +97,19 @@ def _evaluated(o,deps):
     polygons=[tuple(f.vertices) for f in me.polygons]
     bm=bmesh.new()
     bm.from_mesh(me)
-    evidence=dict(id=o.name,
+    pending=set(bm.verts)
+    components=0
+    while pending:
+        components+=1
+        stack=[pending.pop()]
+        while stack:
+            v=stack.pop()
+            for edge in v.link_edges:
+                w=edge.other_vert(v)
+                if w in pending:
+                    pending.remove(w)
+                    stack.append(w)
+    evidence=dict(id=o.name,components=components,
         bounds_m=[[fn(v[i] for v in vertices) for i in range(3)] for fn in (min,max)],
         vertices=len(vertices), faces=len(polygons),
         open_edges=sum(e.is_boundary for e in bm.edges),
@@ -108,6 +122,33 @@ def _evaluated(o,deps):
 
 def _tree(points,faces):
     return BVHTree.FromPolygons(points,faces,epsilon=1e-9)
+
+
+def _stamp(data):
+    return hashlib.sha256(json.dumps(data,separators=(',',':'),allow_nan=False).encode()).hexdigest()
+
+
+def _signature(points,faces):
+    cardinal=[tuple(round(float(v),9) for v in p) for p in points]
+    return _stamp(dict(vertices=sorted(cardinal),
+                       faces=sorted(tuple(sorted(cardinal[i] for i in f)) for f in faces)))
+
+
+def _outside_witness(original,faces,evaluated,polygons):
+    tree=_tree(evaluated,polygons)
+    samples=exterior_samples(original,faces)
+    maximum=0.
+    matched=[]
+    for p in samples:
+        q,_,_,d=tree.find_nearest(Vector(p))
+        if q is None:
+            raise ValueError('No evaluated matching exterior surface')
+        maximum=max(maximum,float(d))
+        # Snap only after establishing a concrete distance margin; digest binds
+        # matched sample coordinates, not an unsupported exact surface claim.
+        matched.append(p if d<=2e-7 else tuple(q))
+    return dict(sample_sha256=_stamp(matched),sample_count=len(samples),max_distance_m=maximum,
+                method='base exterior and rim vertices, edge midpoints and face centers; BVH nearest; 0.20 um snap')
 
 
 def _hull(vertices,z):
@@ -140,7 +181,7 @@ def _camera_info(obj,aim):
                 sensor_fit=obj.data.sensor_fit,shift=[obj.data.shift_x,obj.data.shift_y])
 
 
-def _draft(spec,s):
+def _draft(spec,s,experiment):
     body=spec['body']
     h=body['height_m']
     tray=_object(body['id'],body_mesh(body),s.collection)
@@ -161,7 +202,24 @@ def _draft(spec,s):
     scoop=_object(insert['id'],(points,faces),s.collection)
     scoop['removable']='Separate mesh; lift or toggle off to expose well'
     scoop['well_id']=well['id']
-    return tray,scoop,prediction
+    feature=None
+    if experiment=='scoop_pinchtab':
+        tab_pts,tab_faces,root,info=plan_pinchtab(insert,well,h)
+        operand=_object(insert['id']+'__pinch_profile',(tab_pts,tab_faces),cutters)
+        operand.hide_render=True
+        operand.hide_set(True)
+        operand.display_type='WIRE'
+        mod=scoop.modifiers.new('Recessed pinch saddle','BOOLEAN')
+        mod.operation='UNION'
+        mod.solver='EXACT'
+        mod.object=operand
+        scoop['studio3d_insert_feature']='scoop_pinchtab'
+        operand['studio3d_union_target']=scoop.name
+        info['operand']=dict(name=operand.name,hidden_render=operand.hide_render,
+             hidden_viewport=operand.hide_get(),linked_to=scoop.name,
+             modifier_name=mod.name,operation=mod.operation,solver=mod.solver)
+        feature=(root,info)
+    return tray,scoop,prediction,points,faces,feature
 
 
 def _arguments(args):
@@ -170,7 +228,7 @@ def _arguments(args):
     src,out,mode=args[:3]
     experiment=args[3] if len(args)>3 else 'control'
     state=args[4] if len(args)>4 else 'seated'
-    if mode not in ('render','mesh') or experiment not in ('control','porcelain_readability'):
+    if mode not in ('render','mesh') or experiment not in ('control','porcelain_readability','scoop_pinchtab'):
         raise ValueError('Unsupported build mode or finish experiment')
     if state not in ('seated','seated_and_empty') or (state=='seated_and_empty' and mode!='render'):
         raise ValueError('Empty-well reference is only an optional render state')
@@ -185,7 +243,7 @@ def _run(src,out,mode,experiment='control',include_empty=False):
     s=bpy.context.scene
     s.unit_settings.system='METRIC'
     s.unit_settings.scale_length=1
-    tray,scoop,prediction=_draft(spec,s)
+    tray,scoop,prediction,original,original_faces,feature=_draft(spec,s,experiment)
     bpy.ops.mesh.primitive_cube_add(size=1,location=(0,0,-.013))
     stage=bpy.context.object
     stage.name='stage'
@@ -196,7 +254,8 @@ def _run(src,out,mode,experiment='control',include_empty=False):
     alt=_camera(s,'camera_alternate',c['alternate_m'],c['aim_m'],c['lens_mm'])
     s.camera=hero
     bpy.context.view_layer.update()
-    look=_look(s,spec,{tray.name:tray,scoop.name:scoop,'stage':stage},experiment)
+    look_experiment='control' if experiment=='scoop_pinchtab' else experiment
+    look=_look(s,spec,{tray.name:tray,scoop.name:scoop,'stage':stage},look_experiment)
     s.render.engine='CYCLES'
     s.cycles.device='CPU'
     s.cycles.samples=24
@@ -214,6 +273,29 @@ def _run(src,out,mode,experiment='control',include_empty=False):
     deps=bpy.context.evaluated_depsgraph_get()
     p,f,body=_evaluated(tray,deps)
     q,g,ins=_evaluated(scoop,deps)
+    if experiment in ('control','scoop_pinchtab'):
+        body['geometry_sha256']=_signature(p,f)
+        ins['original_geometry_sha256']=_signature(original,original_faces)
+        ins['exterior']=_outside_witness(original,original_faces,q,g)
+        ins['geometry_sha256']=_signature(q,g)
+        ins['feature']=None
+        if feature:
+            root,info=feature
+            if ins['components']!=1 or ins['nonmanifold_edges'] or ins['degenerate_faces']:
+                raise ValueError('Pinch saddle union is not one closed, nondegenerate evaluated scoop')
+            if ins['exterior']['max_distance_m']>2e-7:
+                raise ValueError('Pinch saddle edited the protected exterior witness surface')
+            z0=info['inner_floor_z_m']
+            observed=[v.z for v in q if v.z>z0+.0002 and (
+                inside_outline((v.x,v.y),root) or outline_distance((v.x,v.y),root)<2e-7)]
+            if not observed or abs(max(observed)-info['top_z_m'])>2e-7:
+                raise ValueError('Cannot verify evaluated pinch saddle tip')
+            old_bounds=[[fn(v[i] for v in original) for i in range(3)] for fn in (min,max)]
+            if any(abs(a-b)>2e-7 for x,y in zip(ins['bounds_m'],old_bounds) for a,b in zip(x,y)):
+                raise ValueError('Pinch saddle changed the protected exterior bounds')
+            info.update(evaluated_top_z_m=max(observed),evaluated_sample_vertices=len(observed),
+                        evaluated_headroom_m=ins['bounds_m'][1][2]-max(observed))
+            ins['feature']=info
     body['support']=_hull(p,body['bounds_m'][0][2])
     solid=_tree(p,f)
     depth=[]
@@ -242,6 +324,8 @@ def _run(src,out,mode,experiment='control',include_empty=False):
         mesh_overlap_pairs=sweep[0]['triangle_overlap_pairs'],
         swept_overlap_pairs=sum(r['triangle_overlap_pairs'] for r in sweep),
         sweep_samples=len(sweep),sweep=sweep,**prediction)
+    if feature and (ins['swept_overlap_pairs'] or ins['feature']['evaluated_headroom_m']<.0005):
+        raise ValueError('Pinch saddle failed seated/sampled fit or protected rim headroom')
     window=s.objects['window']
     bg=s.world.node_tree.nodes.get('Background')
     world=dict(color_linear=list(bg.inputs['Color'].default_value),

@@ -48,7 +48,9 @@ def execute(args):
     out = out.resolve()
     production_plan = plan(brief, profile=profile, engine=args.engine)
     if args.dry_run:
-        return {"command": "adaptive", "dry_run": True, "writes": 0, "plan": production_plan}
+        return {"command": "adaptive", "dry_run": True, "writes": 0, "plan": production_plan,
+                "requested_options": {"apply_scoped": args.apply_scoped,
+                                      "evidence_input": "clip" if clip else "preview_if_available"}}
 
     from .adaptive_craft import build
     from .adaptive_direction import apply_proposal, propose

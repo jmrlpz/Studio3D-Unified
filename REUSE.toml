@@ -1,0 +1,7 @@
+version = 1
+SPDX-PackageName = "Studio3D Unified source preview"
+
+[[annotations]]
+path = ["examples/*.json"]
+SPDX-FileCopyrightText = "Studio3D Unified contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"

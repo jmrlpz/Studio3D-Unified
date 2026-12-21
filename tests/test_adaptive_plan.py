@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from studio3d.adaptive_plan import plan
+from studio3d.adaptive_plan import after_preview, plan
 
 
 BRIEF = (
@@ -91,6 +91,71 @@ class AdaptivePlanTests(unittest.TestCase):
         for args in [(" ",), (None,), ("a" * 16385,), (BRIEF, []), (BRIEF, None, "vulkan")]:
             with self.subTest(args=args), self.assertRaises(ValueError):
                 plan(*args)
+
+
+class RealizedPreviewTests(unittest.TestCase):
+    def test_auto_diagnostic_then_one_explicitly_recorded_cpu_fallback(self):
+        desired = plan(BRIEF, {"image": True})
+        three = {"status": "diagnostic", "requested_engine": "auto",
+                 "observed_backend": None, "reason": "No browser readback."}
+        first = after_preview(desired, three)
+        self.assertNotIn("realized_preview", desired)
+        self.assertEqual(first["route"], desired["route"])
+        self.assertEqual(first["capabilities"], desired["capabilities"])
+        receipt = first["realized_preview"]
+        self.assertEqual((receipt["route"], receipt["status"], receipt["observed_backend"]),
+                         ("three", "diagnostic", None))
+        self.assertEqual(receipt["fallback"]["engine"], "blender")
+        self.assertEqual(receipt["fallback"]["readiness"], "unverified")
+        blender = {"status": "rendered", "attempted_engine": "blender",
+                   "observed_backend": "blender-cycles-cpu", "reason": "Readback verified in stage."}
+        second = after_preview(first, blender)
+        receipt = second["realized_preview"]
+        self.assertEqual((receipt["route"], receipt["status"], receipt["observed_backend"]),
+                         ("blender", "rendered", "blender-cycles-cpu"))
+        self.assertEqual([r["route"] for r in receipt["attempts"]], ["three", "blender"])
+        self.assertEqual(second["route"]["requested_engine"], "auto")
+        self.assertIsNone(receipt["fallback"])
+        self.assertEqual(after_preview(second, blender)["realized_preview"]["status"], "rejected")
+
+    def test_auto_readback_and_failed_fallback_are_not_retried(self):
+        desired = plan(BRIEF)
+        good = {"status": "rendered", "observed_backend": "three-webgl2"}
+        out = after_preview(desired, good)
+        self.assertEqual(out["realized_preview"]["route"], "three")
+        self.assertEqual(out["realized_preview"]["status"], "rendered")
+        self.assertIsNone(out["realized_preview"]["fallback"])
+        first = after_preview(desired, {"status": "unavailable"})
+        end = after_preview(first, {"status": "unavailable", "attempted_engine": "blender"})
+        self.assertEqual(end["realized_preview"]["status"], "unavailable")
+        self.assertIsNone(end["realized_preview"]["fallback"])
+
+    def test_explicit_engines_never_substitute(self):
+        for requested, other in [("three", "blender"), ("blender", "three")]:
+            with self.subTest(requested=requested):
+                desired = plan(BRIEF, engine=requested)
+                out = after_preview(desired, {"status": "diagnostic", "requested_engine": requested})
+                self.assertEqual(out["realized_preview"]["status"], "diagnostic")
+                self.assertIsNone(out["realized_preview"]["fallback"])
+                swapped = after_preview(desired, {"status": "rendered", "attempted_engine": other,
+                                                   "observed_backend": other + "-test"})
+                self.assertEqual(swapped["realized_preview"]["status"], "rejected")
+                self.assertIsNone(swapped["realized_preview"]["observed_backend"])
+                self.assertEqual(swapped["route"]["requested_engine"], requested)
+
+    def test_render_claim_missing_or_wrong_backend_is_rejected(self):
+        for backend in (None, "cpu-schematic", "blender-cycles-cpu", "three-graph-only"):
+            with self.subTest(backend=backend):
+                out = after_preview(plan(BRIEF), {"status": "rendered", "observed_backend": backend})
+                self.assertEqual(out["realized_preview"]["status"], "rejected")
+                self.assertIsNone(out["realized_preview"]["observed_backend"])
+
+    def test_native_handoff_stays_skipped_and_unrendered(self):
+        desired = plan("Build a winding bridge.")
+        out = after_preview(desired, {"status": "skipped", "reason": "No fixture."})
+        self.assertEqual(out["realized_preview"]["status"], "skipped")
+        self.assertEqual(out["realized_preview"]["attempts"], [])
+        self.assertIsNone(out["realized_preview"]["fallback"])
 
 
 if __name__ == "__main__":

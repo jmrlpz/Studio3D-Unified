@@ -1,10 +1,12 @@
 """Offline adaptive routing. A plan is not an execution or a capability probe."""
+from copy import deepcopy
 import re
 import unicodedata
 
 _CAPABILITIES = ("video", "image", "coding", "spatial", "context")
 _STATUSES = ("available", "limited", "unavailable", "unknown")
 _ENGINES = ("auto", "three", "blender")
+_RENDERED_BACKENDS = {"three": "three-webgl2", "blender": "blender-cycles-cpu"}
 _SCENE = "schemas/Scene.v1.json"
 
 # Deliberately bounded: the builder makes one fixture, not an arbitrary
@@ -169,6 +171,18 @@ def _brief_parts(brief, bench, engine):
             "verification": verification}, unknowns
 
 
+def _preview_intent(bench, engine):
+    if not bench:
+        return {"primary": None, "fallback": None, "fallback_on": [],
+                "reason": "A native handoff does not create a previewable fixture."}
+    if engine == "auto":
+        return {"primary": "three", "fallback": "blender",
+                "fallback_on": ["diagnostic", "unavailable"],
+                "reason": "Try Three.js for interactive review; only consider a bounded Blender CPU proof if no render is available."}
+    return {"primary": engine, "fallback": None, "fallback_on": [],
+            "reason": "Explicit renderer choice; no silent engine substitution."}
+
+
 def plan(brief: str, profile: dict | None = None, engine: str = "auto") -> dict:
     """Return a JSON-compatible four-part brief and per-step execution hints."""
     if not isinstance(brief, str) or not brief.strip() or len(brief.encode("utf8")) > 16384:
@@ -192,9 +206,77 @@ def plan(brief: str, profile: dict | None = None, engine: str = "auto") -> dict:
                 "An unsupported or additional requirement would be lost in the bounded bench fixture."
             ),
             "requested_engine": engine,
+            "preview": _preview_intent(bench, engine),
             "steps": _steps(bench, profile, capabilities),
         },
         "capabilities": capabilities,
         "unknowns": unknowns,
         "scene_contract": _SCENE if bench else None,
     }
+
+
+
+def after_preview(plan: dict, preview: dict) -> dict:
+    """Attach one stage outcome without changing the request or running a probe.
+
+    The integrated caller passes its trusted stage receipt. If a non-primary
+    stage is in fact attempted, pass its attempted_engine explicitly (or that
+    stage's explicit requested_engine). A fallback is advice, not execution:
+    the caller must confirm local readiness before trying it.
+    """
+    result = deepcopy(plan)
+    desired = result["route"]
+    intended = desired.get("preview") or _preview_intent(
+        desired["kind"] == "bench_stand", desired["requested_engine"]
+    )
+    prior = result.get("realized_preview", {})
+    attempts = prior.get("attempts", [])
+    if "realized_preview" not in result:
+        expected = intended["primary"]
+    else:
+        expected = (prior.get("fallback") or {}).get("engine")
+    reported_engine = preview.get("attempted_engine", preview.get("requested_engine"))
+    # 'auto' names a request, not an actual attempt; old first-stage receipts
+    # use it for Three.js. Never let it silently denote a fallback attempt.
+    attempted = intended["primary"] if reported_engine in (None, "auto") else reported_engine
+    raw_status = preview.get("status")
+    raw_reason = preview.get("reason")
+    detail = raw_reason.strip()[:600] if isinstance(raw_reason, str) else ""
+    backend = preview.get("observed_backend")
+    status, reason, fallback, observed_backend = raw_status, detail, None, None
+
+    if raw_status == "skipped":
+        attempted = None
+        reason = detail or "No preview stage was run."
+    elif expected is None or attempted != expected:
+        status = "rejected"
+        reason = "This engine attempt does not match the requested or permitted preview route."
+    elif raw_status not in ("rendered", "diagnostic", "unavailable", "failed"):
+        status = "rejected"
+        reason = "The stage did not report a recognized execution status."
+    elif raw_status == "rendered":
+        if backend != _RENDERED_BACKENDS[attempted]:
+            status = "rejected"
+            reason = "A rendered claim needs an observed backend consistent with the engine attempt."
+        else:
+            observed_backend = backend
+            reason = detail or "Preview stage reported matching rendered readback."
+    else:
+        reason = detail or f"Preview stage status: {raw_status}."
+        if not attempts and raw_status in intended["fallback_on"] and intended["fallback"]:
+            fallback = {
+                "engine": intended["fallback"],
+                "reason": "No Three.js render was verified. Try one local Blender CPU proof only if ready.",
+                "readiness": "unverified",
+            }
+
+    rec = {"route": attempted if attempted in ("three", "blender") else None,
+           "status": status, "reason": reason, "observed_backend": observed_backend}
+    if status not in ("skipped", "rejected"):
+        attempts = [*attempts, rec.copy()]
+    result["realized_preview"] = rec | {
+        "attempts": attempts,
+        "fallback": fallback,
+        "evidence_source": "trusted preview stage receipt; no model capability probe",
+    }
+    return result

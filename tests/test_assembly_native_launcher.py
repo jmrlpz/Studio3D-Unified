@@ -172,3 +172,23 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(archive["failed_step"],"experimental scoop topology")
         self.assertTrue(archive["source_reopened"])
         self.assertEqual(archive["feature_eligibility"]["feature_id"],"scoop_pinchtab")
+
+    def test_access_probe_refuses_render_and_unknown_relief_before_subprocess(self):
+        with patch.object(native,"invoke",side_effect=AssertionError("must not launch")):
+            with self.assertRaisesRegex(ValueError,"mesh-only"):
+                native.build_native(self.src,self.out,experiment="scoop_access_probe")
+            with self.assertRaisesRegex(ValueError,"Unsupported"):
+                native.build_native(self.src,self.out,render=False,experiment="scoop_access_relief")
+        self.assertEqual(list(self.out.iterdir()),[])
+
+    def test_access_binding_rejects_mismatched_lock_and_unproven_clear(self):
+        policy = dict(policy_id="scoop_access_jaws_v1",policy_sha256="p",samples=[{},{}])
+        observation = dict(access=dict(schema_version=1,plan_sha256="q",status="blocked",
+            samples=[{}],first_block={"sample":0},relief_decision="stop"))
+        with self.assertRaisesRegex(ValueError,"locked policy"):
+            native._bind_access_observation(observation,policy)
+        observation["access"]["plan_sha256"]="p"
+        self.assertEqual(native._bind_access_observation(observation,policy)["status"],"blocked")
+        observation["access"].update(status="pass",first_block=None)
+        with self.assertRaisesRegex(ValueError,"complete-clear"):
+            native._bind_access_observation(observation,policy)

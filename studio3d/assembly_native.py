@@ -148,13 +148,35 @@ def _verify_images(out, include_empty=False):
     return checked
 
 
+def _bind_access_observation(measurement, policy):
+    """Bind native samples to the frozen policy; leave trajectory grading to evidence."""
+    report = measurement.get("access")
+    require(isinstance(report,dict) and report.get("schema_version") == 1
+            and report.get("plan_sha256") == policy["policy_sha256"],
+            "Native access observation did not match the locked policy")
+    state = report.get("status")
+    samples = report.get("samples")
+    require(state in ("pass","blocked") and isinstance(samples,list)
+            and 0 < len(samples) <= len(policy["samples"]),
+            "Native access observation has invalid status or sample count")
+    first = report.get("first_block")
+    require((state == "blocked" and isinstance(first,dict)) or
+            (state == "pass" and first is None and len(samples) == len(policy["samples"])),
+            "Native access observation lacks its obstruction or complete-clear witness")
+    return {"status":state, "policy_id":policy["policy_id"],"policy_sha256":policy["policy_sha256"],
+            "samples_observed":len(samples), "first_block":first,
+            "relief_decision":report.get("relief_decision")}
+
+
 def build_native(spec_path: Path, out: Path, *, render: bool = True,
                  experiment: str = "control", include_empty: bool = False) -> dict:
     """Execute one local adapter, reopen one editable source, verify capture files."""
     began = time.perf_counter()
     spec_path, out = root_dir(spec_path), root_dir(out)
     require(type(render) is bool and type(include_empty) is bool, "Render flags must be bools")
-    require(experiment in ("control","porcelain_readability","scoop_pinchtab"), "Unsupported assembly experiment")
+    require(experiment in ("control","porcelain_readability","scoop_pinchtab","scoop_access_probe"),
+            "Unsupported assembly experiment")
+    require(experiment != "scoop_access_probe" or not render, "Access probe must run mesh-only")
     require(render or not include_empty, "Empty state capture needs render mode")
     require(out.is_dir() and not any(out.iterdir()), "Assembly output must be an existing empty directory")
     require(spec_path.is_file() and spec_path.stat().st_size <= 65536, "Expected bounded local Assembly.v1 JSON")
@@ -168,12 +190,19 @@ def build_native(spec_path: Path, out: Path, *, render: bool = True,
     require(len(source) <= 65536, "Oversized Assembly.v1 JSON")
     spec = validate_spec(parse(source.decode("utf-8-sig")))
     feature_eligibility = None
-    if experiment == "scoop_pinchtab":
+    access_policy = None
+    if experiment in ("scoop_pinchtab","scoop_access_probe"):
         try:
             from .assembly_plan import validate_insert_feature
         except ImportError:
             return default | {"reason": "Experimental scoop validator is unavailable in this checkout."}
-        feature_eligibility = validate_insert_feature(spec, experiment, target_id=spec["insert"]["id"])
+        feature_eligibility = validate_insert_feature(spec, "scoop_pinchtab", target_id=spec["insert"]["id"])
+    if experiment == "scoop_access_probe":
+        try:
+            from .assembly_access import plan_access
+        except ImportError:
+            return default | {"reason": "Fixed scoop access planner is unavailable in this checkout."}
+        access_policy = plan_access(spec)
     source_sha = hashlib.sha256(source).hexdigest()
     adapter = path(ROOT, "adapters/assembly_native.py")
     if not adapter.is_file():
@@ -193,6 +222,8 @@ def build_native(spec_path: Path, out: Path, *, render: bool = True,
     record = {"schema_version": 1, "mode": mode, "input_sha256": source_sha,
               "experiment":experiment, "include_empty":include_empty,
               "feature_eligibility":feature_eligibility,
+              **({"access_policy_id":access_policy["policy_id"],
+                  "access_policy_sha256":access_policy["policy_sha256"]} if access_policy is not None else {}),
               "spec_sha256": digest(validated), **fingerprints, "steps_s": {}, "observed_backend": None}
     result = default | {"artifacts": artifacts}
     step = "build"
@@ -218,11 +249,11 @@ def build_native(spec_path: Path, out: Path, *, render: bool = True,
                 "Trusted assembly code changed during native execution")
         record["source_sha256"] = digest(blend)
         artifacts.update(source=blend.name, measurements=measurement.name)
-        if experiment == "scoop_pinchtab":
+        if experiment in ("scoop_pinchtab","scoop_access_probe"):
             step = "experimental scoop topology"
             reopened = record["reopen"]
             witness = reopened["meshes"][spec["insert"]["id"]]
-            require(measurement_doc.get("experiment") == "scoop_pinchtab"
+            require(measurement_doc.get("experiment") == experiment
                     and isinstance(measurement_doc.get("insert",{}).get("feature"),dict),
                     "Adapter did not bind the experimental scoop feature")
             require(reopened["saved_state"] == "seated" and reopened["saved_insert_id"] == spec["insert"]["id"],
@@ -231,6 +262,10 @@ def build_native(spec_path: Path, out: Path, *, render: bool = True,
                     and all(witness[k] == 0 for k in ("evaluated_open_edges",
                             "evaluated_nonmanifold_edges","evaluated_degenerate_faces")),
                     "Experimental scoop is not one closed evaluated mesh")
+        if access_policy is not None:
+            step = "bind sampled access proof"
+            access = _bind_access_observation(measurement_doc, access_policy)
+            record["access"] = result["access"] = access
         if render:
             step = "captures"
             saved = record["reopen"]
@@ -249,7 +284,12 @@ def build_native(spec_path: Path, out: Path, *, render: bool = True,
                           reason="Native captures passed image readback; editable seated source reopened.")
             record["observed_backend"] = result["observed_backend"]
         else:
-            result.update(status="built", reason="Editable source reopened; mesh-only, no rendered imagery requested.")
+            detail = ("Editable source reopened; mesh-only, no rendered imagery requested."
+                      if access_policy is None else
+                      ("Editable source reopened; locked sampled approach was blocked. No imagery rendered."
+                       if result["access"]["status"] == "blocked" else
+                       "Editable source reopened; locked approach cleared sampled poses. No imagery rendered."))
+            result.update(status="built", reason=detail)
     except (Missing, Exhausted, RuntimeError, OSError, ValueError, KeyError, TypeError) as exc:
         msg = str(exc)
         (out / "launcher-error.log").write_text(msg[:2400], encoding="utf-8")

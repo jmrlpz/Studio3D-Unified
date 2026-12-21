@@ -273,29 +273,28 @@ def _run(src,out,mode,experiment='control',include_empty=False):
     deps=bpy.context.evaluated_depsgraph_get()
     p,f,body=_evaluated(tray,deps)
     q,g,ins=_evaluated(scoop,deps)
-    if experiment in ('control','scoop_pinchtab'):
-        body['geometry_sha256']=_signature(p,f)
-        ins['original_geometry_sha256']=_signature(original,original_faces)
-        ins['exterior']=_outside_witness(original,original_faces,q,g)
-        ins['geometry_sha256']=_signature(q,g)
-        ins['feature']=None
-        if feature:
-            root,info=feature
-            if ins['components']!=1 or ins['nonmanifold_edges'] or ins['degenerate_faces']:
-                raise ValueError('Pinch saddle union is not one closed, nondegenerate evaluated scoop')
-            if ins['exterior']['max_distance_m']>2e-7:
-                raise ValueError('Pinch saddle edited the protected exterior witness surface')
-            z0=info['inner_floor_z_m']
-            observed=[v.z for v in q if v.z>z0+.0002 and (
-                inside_outline((v.x,v.y),root) or outline_distance((v.x,v.y),root)<2e-7)]
-            if not observed or abs(max(observed)-info['top_z_m'])>2e-7:
-                raise ValueError('Cannot verify evaluated pinch saddle tip')
-            old_bounds=[[fn(v[i] for v in original) for i in range(3)] for fn in (min,max)]
-            if any(abs(a-b)>2e-7 for x,y in zip(ins['bounds_m'],old_bounds) for a,b in zip(x,y)):
-                raise ValueError('Pinch saddle changed the protected exterior bounds')
-            info.update(evaluated_top_z_m=max(observed),evaluated_sample_vertices=len(observed),
-                        evaluated_headroom_m=ins['bounds_m'][1][2]-max(observed))
-            ins['feature']=info
+    body['geometry_sha256']=_signature(p,f)
+    ins['original_geometry_sha256']=_signature(original,original_faces)
+    ins['exterior']=_outside_witness(original,original_faces,q,g)
+    ins['geometry_sha256']=_signature(q,g)
+    ins['feature']=None
+    if feature:
+        root,info=feature
+        if ins['components']!=1 or ins['nonmanifold_edges'] or ins['degenerate_faces']:
+            raise ValueError('Pinch saddle union is not one closed, nondegenerate evaluated scoop')
+        if ins['exterior']['max_distance_m']>2e-7:
+            raise ValueError('Pinch saddle edited the protected exterior witness surface')
+        z0=info['inner_floor_z_m']
+        observed=[v.z for v in q if v.z>z0+.0002 and (
+            inside_outline((v.x,v.y),root) or outline_distance((v.x,v.y),root)<2e-7)]
+        if not observed or abs(max(observed)-info['top_z_m'])>2e-7:
+            raise ValueError('Cannot verify evaluated pinch saddle tip')
+        old_bounds=[[fn(v[i] for v in original) for i in range(3)] for fn in (min,max)]
+        if any(abs(a-b)>2e-7 for x,y in zip(ins['bounds_m'],old_bounds) for a,b in zip(x,y)):
+            raise ValueError('Pinch saddle changed the protected exterior bounds')
+        info.update(evaluated_top_z_m=max(observed),evaluated_sample_vertices=len(observed),
+                    evaluated_headroom_m=ins['bounds_m'][1][2]-max(observed))
+        ins['feature']=info
     body['support']=_hull(p,body['bounds_m'][0][2])
     solid=_tree(p,f)
     depth=[]

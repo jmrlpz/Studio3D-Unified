@@ -1,4 +1,8 @@
-"""Trusted Blender entrypoint: -- SPEC_JSON OUT_DIR render|mesh."""
+"""Trusted Blender entrypoint.
+
+-- SPEC_JSON OUT_DIR render|mesh [control|porcelain_readability]
+                                [seated|seated_and_empty]
+"""
 import json
 import math
 import sys
@@ -51,17 +55,20 @@ def _camera(s,name,eye,aim,lens):
     return obj
 
 
-def _look(s,spec,objects):
+def _look(s,spec,objects,experiment):
     try:
         from adapters.assembly_look import tune_scene
     except ModuleNotFoundError as exc:
         if exc.name!='adapters.assembly_look':
             raise
     else:
-        controls=tune_scene(s,spec,objects)
+        controls=(tune_scene(s,spec,objects) if experiment=='control'
+                  else tune_scene(s,spec,objects,experiment=experiment))
         if s.objects.get('window') is None:
             raise ValueError('Look adapter did not create its named window')
         return controls
+    if experiment!='control':
+        raise ValueError('Experimental finish requires the trusted assembly look adapter')
     _paint(objects[spec['body']['id']],'Porcelain',(.61,.59,.50,1),.30,.27)
     _paint(objects[spec['insert']['id']],'Celadon',(.20,.34,.27,1),.27,.26)
     world=bpy.data.worlds.new('Cloud sky')
@@ -129,7 +136,8 @@ def _mat4(obj):
 def _camera_info(obj,aim):
     return dict(position_m=list(obj.location),aim_m=list(aim),matrix_world=_mat4(obj),
                 lens_mm=obj.data.lens,clip_m=[obj.data.clip_start,obj.data.clip_end],
-                projection=obj.data.type)
+                projection=obj.data.type,sensor_mm=[obj.data.sensor_width,obj.data.sensor_height],
+                sensor_fit=obj.data.sensor_fit,shift=[obj.data.shift_x,obj.data.shift_y])
 
 
 def _draft(spec,s):
@@ -156,9 +164,20 @@ def _draft(spec,s):
     return tray,scoop,prediction
 
 
-def _run(src,out,mode):
-    if mode not in ('render','mesh'):
-        raise ValueError('Expected render or mesh mode')
+def _arguments(args):
+    if not 3 <= len(args) <= 5:
+        raise ValueError('Expected spec path, stage directory, mode and optional exact room tokens')
+    src,out,mode=args[:3]
+    experiment=args[3] if len(args)>3 else 'control'
+    state=args[4] if len(args)>4 else 'seated'
+    if mode not in ('render','mesh') or experiment not in ('control','porcelain_readability'):
+        raise ValueError('Unsupported build mode or finish experiment')
+    if state not in ('seated','seated_and_empty') or (state=='seated_and_empty' and mode!='render'):
+        raise ValueError('Empty-well reference is only an optional render state')
+    return Path(src),Path(out),mode,experiment,state=='seated_and_empty'
+
+
+def _run(src,out,mode,experiment='control',include_empty=False):
     spec=json.loads(src.read_text(encoding='utf-8-sig'))
     if spec['schema_version']!=1 or spec['kind']!='recessed_plate' or spec['units']!='m':
         raise ValueError('Expected metre-based recessed_plate v1')
@@ -177,7 +196,7 @@ def _run(src,out,mode):
     alt=_camera(s,'camera_alternate',c['alternate_m'],c['aim_m'],c['lens_mm'])
     s.camera=hero
     bpy.context.view_layer.update()
-    look=_look(s,spec,{tray.name:tray,scoop.name:scoop,'stage':stage})
+    look=_look(s,spec,{tray.name:tray,scoop.name:scoop,'stage':stage},experiment)
     s.render.engine='CYCLES'
     s.cycles.device='CPU'
     s.cycles.samples=24
@@ -224,29 +243,66 @@ def _run(src,out,mode):
         swept_overlap_pairs=sum(r['triangle_overlap_pairs'] for r in sweep),
         sweep_samples=len(sweep),sweep=sweep,**prediction)
     window=s.objects['window']
+    bg=s.world.node_tree.nodes.get('Background')
+    world=dict(color_linear=list(bg.inputs['Color'].default_value),
+               strength=bg.inputs['Strength'].default_value)
     controls=dict(cameras={o.name:_camera_info(o,c['aim_m']) for o in (hero,alt)},
-        protected=dict(ids=list(spec['protection']),
+        protected=dict(ids=list(spec['protection']),world=world,
             stage=dict(matrix_world=_mat4(stage), dimensions_m=list(stage.dimensions),
                        materials=[m.name for m in stage.data.materials]),
             window=dict(matrix_world=_mat4(window),type=window.data.type,energy=window.data.energy,
-                        shape=window.data.shape,size_m=window.data.size,size_y_m=window.data.size_y)))
+                        shape=window.data.shape,size_m=window.data.size,size_y_m=window.data.size_y,
+                        color_linear=list(window.data.color))))
     bpy.ops.object.select_all(action='DESELECT')
     tray.select_set(True)
     bpy.context.view_layer.objects.active=tray
+    scoop.hide_render=False
+    s['studio3d_assembly_saved_state']='seated'
+    s['studio3d_assembly_insert_id']=scoop.name
+    # Always write the editable, visibly seated source before preview toggles.
     bpy.ops.wm.save_as_mainfile(filepath=str(out/'assembly.blend'),compress=True)
     views={}
+    states=dict(seated=dict(id='seated',source_saved=True,scoop_id=scoop.name,
+                           scoop_hide_render=False,captures=[]))
+    capture_states={}
+    def capture(label,file,cam,state):
+        s.camera=cam
+        bpy.context.view_layer.update()
+        s.render.filepath=str(out/file)
+        visibility=scoop.hide_render
+        bpy.ops.render.render(write_still=True)
+        views[label]=file
+        capture_states[label]=dict(state=state,camera_id=cam.name,
+            camera=_camera_info(cam,c['aim_m']),scoop_hide_render=visibility,
+            frame=s.frame_current)
     if mode=='render':
         for label,cam in [('hero',hero),('alternate',alt)]:
-            s.camera=cam
-            file=label+'.png'
-            s.render.filepath=str(out/file)
-            bpy.ops.render.render(write_still=True)
-            views[label]=file
+            capture(label,label+'.png',cam,'seated')
+            states['seated']['captures'].append(label)
+        if include_empty:
+            saved_visibility=scoop.hide_render
+            try:
+                scoop.hide_render=True
+                capture('alternate_empty','alternate-empty.png',alt,'empty_well')
+            finally:
+                scoop.hide_render=saved_visibility
+                s.camera=hero
+                bpy.context.view_layer.update()
+            states['empty_well']=dict(id='empty_well',source_saved=False,scoop_id=scoop.name,
+                scoop_hide_render=True,only_changed_property='scoop.hide_render',
+                capture='alternate_empty',matched_to='alternate',camera_id=alt.name,
+                restored_scoop_visible=not scoop.hide_render)
+        else:
+            s.camera=hero
     artifact=dict(schema_version=1,units='m',scale_length=s.unit_settings.scale_length,
         coordinates='right-handed Z-up',body=body,wells=depth,insert=ins,
-        controls=controls,look=look,views=views,
+        controls=controls,look=look,views=views,experiment=experiment,states=states,capture_states=capture_states,
         renderer=dict(engine=s.render.engine,device=s.cycles.device,width=s.render.resolution_x,
-            height=s.render.resolution_y,samples=s.cycles.samples,seed=s.cycles.seed),
+            height=s.render.resolution_y,samples=s.cycles.samples,seed=s.cycles.seed,
+            denoising=s.cycles.use_denoising,adaptive_sampling=s.cycles.use_adaptive_sampling,
+            color_transform=s.view_settings.view_transform,exposure=s.view_settings.exposure,
+            gamma=s.view_settings.gamma,film_transparent=s.render.film_transparent,
+            pixel_aspect=[s.render.pixel_aspect_x,s.render.pixel_aspect_y],frame=s.frame_current),
         limitations=['Profile clearance samples are not a continuous signed clearance proof.',
                      'Discrete static BVH intersections do not certify the full insertion path.',
                      'Measured contact footprint is a flat support proxy, not a rocking simulation.',
@@ -255,5 +311,4 @@ def _run(src,out,mode):
 
 
 if __name__=='__main__':
-    src,out,mode=sys.argv[sys.argv.index('--')+1:]
-    _run(Path(src),Path(out),mode)
+    _run(*_arguments(sys.argv[sys.argv.index('--')+1:]))

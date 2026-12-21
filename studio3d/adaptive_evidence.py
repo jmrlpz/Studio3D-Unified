@@ -4,9 +4,10 @@ from pathlib import Path
 from statistics import median
 from types import SimpleNamespace
 
-from .base import Exhausted, Missing, read, root_dir
+from .base import Exhausted, Missing, digest, read, root_dir, write
 
 _VIDEO = {".mov", ".mp4"}
+_STILLS = {".png", ".jpg", ".jpeg"}
 _MODE = "ffmpeg_cpu_rgb_impulse_basic"
 _FLOOR = 0.12
 _MIN_SCALE = 0.01
@@ -34,15 +35,18 @@ def _region(cell):
         "grid_xy": [x, y], "grid_size_xy": [_GRID, _GRID],
         "proxy_size_px": [_PROXY_W, _PROXY_H],
         "bbox_xyxy_px": [x*w, y*h, (x+1)*w, (y+1)*h],
+        "bbox_xyxy_normalized": [x/_GRID, y/_GRID, (x+1)/_GRID, (y+1)/_GRID],
         "coordinates": "top-left x right y down; half-open unrotated proxy bounds, not segmentation",
     }
 
 
-def _event(row):
+def _event(row, rows):
     region = _region(row["cell"])
+    index = row["index"]
     return {
         "kind": "localized_temporal_impulse",
-        "frame_index": row["index"], "time_seconds": row["pts"],
+        "frame_index": index, "time_seconds": row["pts"],
+        "neighbors": [{"frame_index": i, "time_seconds": rows[i]["pts"]} for i in (index-1, index+1)],
         "region": region,
         "observation": "This cell changed in the middle frame more than changes between its two neighbors support.",
         "measurement": {"normalized_rgb_impulse": row["impulse"]},
@@ -76,6 +80,61 @@ def _crop_board(native_out, destination, rows, event):
     board.save(destination)
 
 
+def _observe_still(media, profile, out):
+    """Use established display-space metrics when direct still reading is absent."""
+    try:
+        if not 0 < media.stat().st_size <= 32 * 1024**2:
+            return _result("unsupported", "Use a nonempty PNG or JPEG of at most 32 MiB.")
+    except OSError:
+        return _result("unavailable", "The original still input could not be opened.")
+    if _available(profile, "image"):
+        return _result("direct",
+                       "Caller declares still-image capability. Hand off the original without claiming a visual review.",
+                       presentation="original_input", inspected=False)
+    try:
+        from PIL import Image
+        from .imaging import critique
+    except (ImportError, Missing, OSError) as exc:
+        return _result("unavailable", f"Image analysis dependency unavailable: {exc}")
+
+    try:
+        source_hash = digest(media)
+        expected = "PNG" if media.suffix.lower() == ".png" else "JPEG"
+        with Image.open(media, formats=[expected]) as header:
+            w, h = header.size
+            if getattr(header, "is_animated", False):
+                return _result("unsupported", "Animated image inputs need a timestamped video path.")
+        report = critique(media)
+        if report["source"] != source_hash:
+            return _result("unavailable", "Image source changed during inspection.")
+    except (ValueError, OSError, Image.DecompressionBombError) as exc:
+        return _result("unsupported", f"Could not analyze a bounded still image: {exc}")
+    measurement = {
+        "luma_quantiles_02_50_98": report["features"]["luma"],
+        "fraction_with_channel_at_or_above_254": report["features"]["clipped_channel"],
+        "fraction_with_channel_at_or_below_1": report["features"]["zero_channel"],
+        "raster_size_px": [w, h],
+    }
+    write(out / "still-critique.json", {"source_sha256": source_hash, "image_size_px": [w, h],
+                                       "basis": "unregistered display-encoded RGB8", **report})
+    return _result(
+        "observed", "Measured display-space code values; visual judgment and physical cause are unknown.",
+        observations=[{
+            "kind": "still_display_statistics", "frame_index": None, "time_seconds": None,
+            "region": None, "measurement": measurement,
+            "observation": "RGB8 measurements over the full unregistered raster.",
+            "inference": {"label": "none", "confidence": "not_assessed",
+                          "unknowns": ["exposure", "semantic region", "materials", "aesthetic effect"]},
+            "correction": {"status": "review_only", "confidence": "limited",
+                           "checks": report["hypotheses"]},
+        }],
+        artifacts={"still_critique": "still-critique.json"}, inspected=True,
+        presentation="still_measurements", backend="pillow_numpy_display_rgb8",
+        source_sha256=source_hash,
+        scope="No registration, scene or protected-material verification. Encoded extrema are not exposure proof.",
+    )
+
+
 def observe(media: Path, profile: dict | None, out: Path) -> dict:
     """Observe local media; a declaration may request direct audit, not prove one.
 
@@ -96,8 +155,10 @@ def observe(media: Path, profile: dict | None, out: Path) -> dict:
     except (OSError, ValueError) as exc:
         return _result("unsupported", str(exc))
 
+    if media.suffix.lower() in _STILLS:
+        return _observe_still(media, profile, out)
     if media.suffix.lower() not in _VIDEO:
-        return _result("unsupported", "This evidence adapter only localizes short MP4 or MOV clips; use the native critique path for stills.")
+        return _result("unsupported", "Use local PNG/JPEG stills or timestamped short MP4/MOV clips.")
 
     if (isinstance(profile, dict) and profile.get("prefer_direct_video") is True
             and _available(profile, "video")):
@@ -105,15 +166,15 @@ def observe(media: Path, profile: dict | None, out: Path) -> dict:
                        "Caller requested a direct audit of the original video; declared capability is unverified and no frames or visual content were inspected.",
                        presentation="original_input", inspected=False)
 
-    from .continuity import run
-
     native_out = out / "continuity"
     try:
+        from .continuity import run
+
         report = run(SimpleNamespace(clip=media, out=native_out, basic=True, dry_run=False))
         rows = read(native_out / "timeline.json")
     except ValueError as exc:
         return _result("unsupported", str(exc))
-    except (Missing, Exhausted, RuntimeError, OSError) as exc:
+    except (ImportError, Missing, Exhausted, RuntimeError, OSError) as exc:
         return _result("unavailable", str(exc))
 
     interior = rows[1:-1]
@@ -123,7 +184,7 @@ def observe(media: Path, profile: dict | None, out: Path) -> dict:
     threshold = max(_FLOOR, centre + _MAD_MULTIPLIER * max(_MIN_SCALE, mad))
     qualified = [r for r in interior if r["impulse"] >= threshold]
     best = sorted(qualified, key=lambda r: (-r["impulse"], r["index"]))[:_MAX_EVENTS]
-    events = [_event(r) for r in sorted(best, key=lambda r: r["index"])]
+    events = [_event(r, rows) for r in sorted(best, key=lambda r: r["index"])]
     artifacts = {"timeline": "continuity/timeline.json", "decoder_report": "continuity/report.json",
                  "contact_sheet": "continuity/events.png"}
     images = _available(profile, "image")

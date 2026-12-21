@@ -1,5 +1,5 @@
 name: Source preview tests
-on:
+"on":
   workflow_dispatch:
   push:
     branches: [clean-source-preview]

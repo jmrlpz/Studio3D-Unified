@@ -232,3 +232,164 @@ def apply_proposal(scene_path: Path, plan: dict, observations: list[dict],
                       candidate_sha)
     except (OSError, TypeError, ValueError, RecursionError) as exc:
         return finish("rejected", "Unable to apply or verify the scoped candidate: " + str(exc))
+
+
+_FINISH_VIEWS = ("hero", "alternate")
+_FINISH_FILES = ("scene.json", "workshop.blend", "readback.json", "captures.json",
+                 "hero.png", "alternate.png")
+_FINISH_CONTROLS = {
+    "camera_world_matrix", "lens_mm", "camera_clip_m", "frame", "projection",
+    "sensor_mm", "sensor_fit", "sensor_shift", "key", "sky", "width", "height",
+    "device", "engine", "samples", "seed", "exposure", "color_transform", "look",
+    "gamma", "denoising", "adaptive_sampling", "pixel_aspect",
+}
+
+
+class _FinishRejected(ValueError):
+    pass
+
+
+def _finish_check(ok, reason):
+    if not ok:
+        raise _FinishRejected(reason)
+
+
+def _finish_stage(directory):
+    from .base import digest, path, read, root_dir
+    from .production_evidence import matrix, png
+
+    root = root_dir(directory)
+    receipt_path = path(root, "receipt.json")
+    receipt_sha = digest(receipt_path)
+    receipt = read(receipt_path)
+    if (receipt["schema_version"] != 1 or receipt.get("comparison") is not True
+            or receipt["observed_backend"] != "blender-cycles-cpu"):
+        raise ValueError("No verified native CPU finish-comparison stage.")
+    hashes = {}
+    for name in _FINISH_FILES:
+        artifact = path(root, name)
+        if not artifact.is_file() or not 0 < artifact.stat().st_size <= 32*1024**2:
+            raise ValueError(f"Missing or oversized native artifact: {name}.")
+        hashes[name] = digest(artifact)
+        _finish_check(hashes[name] == receipt["hashes"][name],
+                      f"Native stage artifact hash mismatch: {name}.")
+    scene = validate("Scene", read(path(root, "scene.json")))
+    native = read(path(root, "readback.json"))
+    captures = read(path(root, "captures.json"))
+    _finish_check(receipt["scene_sha256"] == hashes["scene.json"]
+                  and receipt["scene_stamp"] == stamp(scene)
+                  and receipt["native"] == native and receipt["captures"] == captures,
+                  "Native source/readback/capture witnesses do not match this stage.")
+    if (native.get("setup") != "fresh-process, autoexec disabled"
+            or native.get("units") != "m" or native.get("coordinates") != "right-handed Z-up"):
+        raise ValueError("Missing native reopen and metre-basis witness.")
+    if set(captures) != set(_FINISH_VIEWS):
+        raise ValueError("Both public views are required; no substitute or withheld view.")
+    for view, eye_field in zip(_FINISH_VIEWS, ("eye_m", "alternate_m")):
+        controls = captures[view]
+        if not _FINISH_CONTROLS.issubset(controls):
+            raise ValueError(f"Incomplete camera, light or render controls for {view}.")
+        pose = controls["camera_world_matrix"]
+        matrix([item for row in pose for item in row])
+        _finish_check(controls["lens_mm"] == scene["lens_mm"]
+                      and all(abs(pose[i][3] - scene[eye_field][i]) <= 2e-6 for i in range(3)),
+                      f"{view} lens or eye conflicts with the pinned source.")
+        shape, _ = png(path(root, view + ".png"))
+        _finish_check(shape == [controls["width"], controls["height"]],
+                      f"{view} PNG dimensions conflict with capture controls.")
+        policy = type(controls["samples"]) is int and (
+            (controls["denoising"] is True and controls["samples"] >= 8)
+            or (controls["denoising"] is False and controls["samples"] >= 64))
+        if not (controls["device"] == "CPU" and controls["engine"] == "CYCLES"
+                and controls["color_transform"] == "AgX"
+                and policy):
+            raise ValueError("No confirmed common Cycles CPU/AgX finish-preview policy.")
+    _finish_check(captures["hero"]["camera_world_matrix"] != captures["alternate"]["camera_world_matrix"]
+                  and hashes["hero.png"] != hashes["alternate.png"],
+                  "Hero and alternate must be distinct captures.")
+    return receipt, scene, native, captures, hashes, receipt_sha
+
+
+def review_finish(control: Path, candidate: Path, observations: dict, *,
+                  expected_scene_sha256: str | None = None) -> dict:
+    """Read-only native finish gate. The caller pins the corrected R3 Scene byte SHA."""
+    def verdict(status, reason, **extra):
+        return dict(status=status, reason=reason, accepted_state="unchanged",
+                    accepted_scene_sha256=expected_scene_sha256, artistic_review="pending",
+                    aligned_score=None, **extra)
+
+    if (not isinstance(expected_scene_sha256, str) or len(expected_scene_sha256) != 64
+            or any(c not in "0123456789abcdef" for c in expected_scene_sha256)):
+        return verdict("inconclusive", "Missing pinned SHA of the prior corrected comparison source.")
+    try:
+        a, scene, base, base_caps, base_hashes, base_sha = _finish_stage(control)
+        b, next_scene, trial, trial_caps, trial_hashes, trial_sha = _finish_stage(candidate)
+        _finish_check(base_hashes["scene.json"] == trial_hashes["scene.json"] == expected_scene_sha256
+                      and scene == next_scene, "Both stages must use the exact pinned corrected Scene.v1.")
+        _finish_check(base_caps == trial_caps, "Camera/lens/frame/light/render controls differ; no aligned comparison.")
+        _finish_check(a["finish"] is None and base["finish"] is None,
+                      "Control already contains a finish intervention.")
+        recipe = b["finish"]
+        proof = trial["finish"]
+        if not isinstance(recipe, dict) or not isinstance(proof, dict):
+            raise ValueError("Expected a reopened native finish witness.")
+        target = "upright"
+        _finish_check(recipe.get("kind") == "brushed_metal" and recipe.get("asset_id") == target
+                      and recipe.get("axis") == "z" and finite(recipe.get("spacing_m"))
+                      and .00007 <= recipe["spacing_m"] <= .001
+                      and all(proof.get(key) == recipe[key]
+                              for key in ("kind", "asset_id", "axis", "spacing_m"))
+                      and proof.get("verified") is True
+                      and proof.get("texture_basis") == "applied local object metres"
+                      and proof.get("characteristic_spacing_m") == recipe["spacing_m"]
+                      and proof.get("consumers") == [target] and target not in scene["protect"],
+                      "Reopened finish did not match the scoped, metre-scaled upright recipe.")
+        base_graph, trial_graph = base["material_graphs"], trial["material_graphs"]
+        ids = {obj["id"] for obj in scene["objects"]}
+        if set(base_graph) != ids or set(trial_graph) != ids:
+            raise ValueError("Incomplete native material graphs or unknown material consumer.")
+        _finish_check(all(base_graph[k] == trial_graph[k] for k in ids - {target}),
+                      "Protected or non-target native material graphs changed.")
+        _finish_check(base_graph[target] != trial_graph[target], "Target material graph did not change.")
+        scope = {"finish", "material_graphs"}
+        _finish_check({k: v for k, v in base.items() if k not in scope}
+                      == {k: v for k, v in trial.items() if k not in scope},
+                      "Native geometry, transforms, contact or protected editable controls changed.")
+        contact = [j for j in trial["contacts"] if j["above"] == target and j["below"] == "base"]
+        _finish_check(len(contact) == 1 and contact[0]["coverage"] == "complete"
+                      and contact[0]["contact_pass"] is True
+                      and all(finite(contact[0][bound]) and abs(contact[0][bound]) <= .0002
+                              for bound in ("min_gap_m", "max_gap_m")),
+                      "Reopened upright requires complete footprint support within 0.2 mm.")
+
+        if not isinstance(observations, dict) or observations.get("status") != "measured":
+            if isinstance(observations, dict) and observations.get("status") == "rejected":
+                return verdict("rejected", "Independent paired-crop evidence rejected the captures.")
+            return verdict("inconclusive", "Native scope passed; paired public crop observations are unavailable.")
+        expected_bindings = dict(scene_sha256=expected_scene_sha256,
+                                 control_receipt_sha256=base_sha, candidate_receipt_sha256=trial_sha,
+                                 views={view: dict(control_png_sha256=base_hashes[view+".png"],
+                                                   candidate_png_sha256=trial_hashes[view+".png"])
+                                        for view in _FINISH_VIEWS})
+        _finish_check(observations["bindings"] == expected_bindings,
+                      "Paired crop observations are bound to a different receipt or PNG.")
+        if set(observations["views"]) != set(_FINISH_VIEWS):
+            return verdict("inconclusive", "Paired crop observations do not cover both public views.")
+        deltas = [observations["views"][v]["upright"]["mean_abs_rgb8_code_delta"]
+                  for v in _FINISH_VIEWS]
+        if not all(finite(delta) and 0 <= delta <= 255 for delta in deltas):
+            return verdict("inconclusive", "Missing bounded image observations in the target region.")
+        if max(deltas) == 0 or all(base_hashes[v+".png"] == trial_hashes[v+".png"] for v in _FINISH_VIEWS):
+            return verdict("inconclusive", "Scoped shader changed but the paired target crops did not.")
+        return verdict("eligible_for_review",
+                       "Same pinned geometry, protected materials and capture controls. "
+                       "Compare both crops for coherent directional reflection, not noise or coarse banding; "
+                       "pixel changes and contact do not establish artistic gain.",
+                       finish=recipe, bindings=expected_bindings, contact=contact[0],
+                       observations=observations["views"],
+                       portable_material_parity="not_assessed",
+                       rollback="Keep the prior corrected Scene.v1/native stage; discard no originals.")
+    except _FinishRejected as exc:
+        return verdict("rejected", str(exc))
+    except (KeyError, OSError, TypeError, ValueError, IndexError, AttributeError) as exc:
+        return verdict("inconclusive", "Missing or invalid finish evidence: " + str(exc)[:230])

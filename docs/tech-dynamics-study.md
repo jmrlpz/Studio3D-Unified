@@ -4,7 +4,7 @@
 
 ## What the historical evidence actually supports
 
-Source: `Studio3D-Benchmarks/controller/Astra62-Ultra-Direct-Fixed-20261220/` on Joe's Windows computer. The controller's `OPERATOR-KEY.json` identifies the three original `operator/seal.json` files. I recalculated and matched all three source scene hashes, all nine final PNG hashes, three reopening/scene evidence hashes and three timing receipt hashes. The three technical measurement files reference those exact scene hashes. Reopened each original .blend in a new Blender 5.2.2 factory-startup background process with autoexec disabled and two threads, ran only the new readback script, and rehashed the originals unchanged. No participant script or render was run. Full hashes are in [historical-receipts.json](../examples/tech_dynamics/evidence/historical-transfer/historical-receipts.json).
+Source: `private evaluation archive (not included)` on the original Windows test host. The controller's `OPERATOR-KEY.json` identifies the three original `operator/seal.json` files. I recalculated and matched all three source scene hashes, all nine final PNG hashes, three reopening/scene evidence hashes and three timing receipt hashes. The three technical measurement files reference those exact scene hashes. Reopened each original .blend in a new Blender 5.2.2 factory-startup background process with autoexec disabled and two threads, ran only the new readback script, and rehashed the originals unchanged. No participant script or render was run. Full hashes are in [historical-receipts.json](../examples/tech_dynamics/evidence/historical-transfer/historical-receipts.json).
 
 | Source mapping from controller key | Independent camera receipt | Selected original participant receipt |
 |---|---|---|

@@ -3,6 +3,16 @@ param([switch]$Offline,[switch]$CoreOnly,[string]$PythonExe=$env:STUDIO3D_PYTHON
 $ErrorActionPreference='Stop'
 Push-Location -LiteralPath $PSScriptRoot
 try {
+    if ($Offline) {
+        if (!(Test-Path -LiteralPath 'vendor/python' -PathType Container) -or
+            !(Get-ChildItem -LiteralPath 'vendor/python' -Filter '*.whl' -File | Select-Object -First 1)) {
+            throw 'Offline setup requires the separately provisioned, authorized vendor/python wheel cache.'
+        }
+        if (!$CoreOnly -and (!(Test-Path -LiteralPath 'vendor/npm' -PathType Container) -or
+            !(Get-ChildItem -LiteralPath 'vendor/npm' -Filter '*.tgz' -File | Select-Object -First 1))) {
+            throw 'Full offline setup requires the separately provisioned, authorized vendor/npm cache.'
+        }
+    }
     if (!(Test-Path -LiteralPath '.venv\Scripts\python.exe' -PathType Leaf)) {
         if ($PythonExe) { & $PythonExe -m venv .venv }
         elseif (Get-Command py.exe -ErrorAction SilentlyContinue) { & py.exe -3.13 -m venv .venv }

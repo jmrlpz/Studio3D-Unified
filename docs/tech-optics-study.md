@@ -1,6 +1,6 @@
 # Historical lighting: what the evidence supports
 
-Read-only study at sealed source `74807b771d4b01fa885fd8767537a560d76984a3`. No old script, Blender submission, or model was executed. The only external study root examined was `Studio3D-Benchmarks/controller/Lighting`. The numerical results and referenced implementation below are tracked in the sealed source tree, not produced during this study.
+Read-only study at sealed source `74807b771d4b01fa885fd8767537a560d76984a3`. No old script, Blender submission, or model was executed. The only external study root examined was `private evaluation archive (not included)`. The numerical results and referenced implementation below are tracked in the sealed source tree, not produced during this study.
 
 ## Provenance and matched comparisons
 

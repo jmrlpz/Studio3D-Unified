@@ -1,6 +1,6 @@
 # Tool integration: native first, MCP for scoped discovery
 
-**Evidence:** `Studio3D-Benchmarks/Tool-Workflow-Evaluation/integration/`, relative to Documents. Source and raw records are separate from the headline comparison. This is a controlled engineering experiment with one author and known ground truth, not an independent model benchmark.
+**Evidence:** `private evaluation archive (not included)`. Source and raw records are separate from the headline comparison. This is a controlled engineering experiment with one author and known ground truth, not an independent model benchmark.
 
 ## Reproduce without installation or global changes
 

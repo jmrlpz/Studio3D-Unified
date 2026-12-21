@@ -1,8 +1,10 @@
-# Provenance and permissions
+# Earlier private handoff: provenance context
+
+This historical description is not a clearance decision for the current public source tree. Current source provenance, retained derivatives and redistribution rights must be independently verified before a project-wide license or stable release.
 
 This private local handoff includes original procedural fixtures, synthesized sound, generated renders and synthetic worker evidence. No publication or third-party redistribution grant is implied. Model weights and external binaries are excluded. Preserve the source and applicable upstream notices.
 
-The supplied Photorealistic Development Framework 1.1.0 passed 17 local baseline tests. Its matched-camera, image-difference, evidence and allowlist procedures informed the implementation. No redistributable framework license was supplied. Its source and active skill names are excluded. No AstraBridge files were supplied.
+The supplied Photorealistic Development Framework 1.1.0 passed 17 local baseline tests. Its matched-camera, image-difference, evidence and allowlist procedures informed the implementation. No redistributable framework license was supplied. That exclusion was asserted for the earlier handoff; it must not be assumed for the current tree. 
 
 Exact package revisions, integrity, permissions, licenses and smoke tests are in tools.lock.json, package-lock.json and requirements.lock. The nested older Rapier is a type dependency. The runtime uses 0.21.0. Host applications are separately provisioned. The Qwen weights stay outside the distribution.
 

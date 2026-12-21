@@ -1,0 +1,235 @@
+{
+  "source": "2039454074c38dc06df8c6f3e92d5386322a5a45",
+  "files": {
+    "vendor/npm/CONTENTS.json": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "18f3094271c256da3ac46c5148997958ae1a2484cd1ac14e1203f00034d03dad",
+      "bytes": 5769
+    },
+    "vendor/npm/dimforge-rapier3d-compat-0.21.0.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "e036e2e958b8d314b5731cbae256d3c4e42198cda8a56bf3b25fce983ded05b4",
+      "bytes": 4990881
+    },
+    "vendor/npm/fflate-0.8.4.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "fb742a2bbbd6a68afe814a60ae109e18433e2fee4a6a4980f3dec0141306c952",
+      "bytes": 184029
+    },
+    "vendor/npm/gltf-validator-2.0.0-dev.3.10.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "4e03dbdc3bc0d1342afd5d2d7ae341a7e3474502ccb872b02dbbaddaee0fdec6",
+      "bytes": 110015
+    },
+    "vendor/npm/meshoptimizer-1.1.1.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "c23bef9ef57613c8a4e85d446c738154e52cac38e1a017dfb6ed33cfffa43593",
+      "bytes": 72797
+    },
+    "vendor/npm/playwright-1.66.1.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "572dae9215ae554dcb8356ca57ca636766ca7968bf0acee666156c06dc2af1c2",
+      "bytes": 922881
+    },
+    "vendor/npm/playwright-core-1.66.1.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "278b23535e0c0047aba3e773dc6733320afcc029d045664ee56b6e0d272ec743",
+      "bytes": 3275857
+    },
+    "vendor/npm/three-0.187.0.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "ff540832ded0cfe919764d24a3d88f3e2a05f23303f876423e4f893841e90728",
+      "bytes": 4795351
+    },
+    "vendor/npm/tweenjs-tween.js-23.1.3.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "e92ea848c92bd29239efd2689a018c0ef531391ce0041a1787a964314fd4eb8a",
+      "bytes": 29052
+    },
+    "vendor/npm/types-node-26.6.12.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "6f95258fb2191ed1bd8b5c4e5408e90493e21d33458e14223328612bb2dd7cc2",
+      "bytes": 480435
+    },
+    "vendor/npm/types-stats.js-0.17.4.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "34719404e92bb0efd1f021ab175feaca2bba41ba5b3d4eefca7fa76351f46ec8",
+      "bytes": 1913
+    },
+    "vendor/npm/types-three-0.187.0.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "1abfeed692dcb6651ed4c52e1fb9e9cc9192a2deb33319673a6e011c7627f7c9",
+      "bytes": 380837
+    },
+    "vendor/npm/types-three__dimforge-rapier3d-compat-0.12.0.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "8559163a335c12388b02e61a25d588ff5b98da45f9336c59664dc919af086b26",
+      "bytes": 2348060
+    },
+    "vendor/npm/types-webxr-0.5.24.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "3c846cf2797369ab971b6c89c9eb3089efb967261536c0f9bf31d6c250c9487a",
+      "bytes": 11239
+    },
+    "vendor/npm/typescript-5.9.3.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "10e108c9cf7d5f2879053dff18515fb405abf2ccef63eaaf017d9c571687a1d3",
+      "bytes": 4377468
+    },
+    "vendor/npm/undici-types-8.9.0.tgz": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "3a587851ccbf1021b20eac8a38eb819d7e2a1ab77aa477cb24cae5473a3e78c6",
+      "bytes": 29764
+    },
+    "vendor/python/attrs-26.1.0-py3-none-any.whl": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309",
+      "bytes": 67548
+    },
+    "vendor/python/jsonschema-4.26.0-py3-none-any.whl": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce",
+      "bytes": 90630
+    },
+    "vendor/python/jsonschema_specifications-2025.9.1-py3-none-any.whl": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe",
+      "bytes": 18437
+    },
+    "vendor/python/numpy-2.5.2-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "29b86ff8a6cc556b47ec6b64b194815cc80e6bf5eedcc6cddfd65318cb0b4eee",
+      "bytes": 16709995
+    },
+    "vendor/python/numpy-2.5.2-cp313-cp313-win_amd64.whl": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "85aaccb24182c25df891ad0ec333585967e115269d5f1b17f2c9ae005bc96657",
+      "bytes": 12460532
+    },
+    "vendor/python/pillow-12.3.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "0847a763afefb695bc912d7c131e7e0632d4edc1d8698f58ddabec8e46b8b6d3",
+      "bytes": 6937129
+    },
+    "vendor/python/pillow-12.3.0-cp313-cp313-win_amd64.whl": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "1cca606cd25738df4ed873d5ad46bbdb3d83b5cbca291f6b4ff13a4df6b0bbe8",
+      "bytes": 7239691
+    },
+    "vendor/python/referencing-0.37.0-py3-none-any.whl": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231",
+      "bytes": 26766
+    },
+    "vendor/python/rpds_py-2026.9.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "7868b85224291c6cb6759f9b5adb9745f486d226f62b16a614dd5a2a5ab2b35b",
+      "bytes": 370794
+    },
+    "vendor/python/rpds_py-2026.9.1-cp313-cp313-win_amd64.whl": {
+      "purpose": "offline Python and npm dependencies",
+      "sha256": "3e93b2cd69a9830be33e03945cd7cda940a0a8bfcfbff41d6144f0cb0d3d8bd9",
+      "bytes": 222409
+    },
+    "examples/study-assets/BarramundiFish.glb": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "ecc3bafb6b00f2c8b810863c388e3768a7b7ea0d0335e8cb8c574c266e571f4a",
+      "bytes": 12488144
+    },
+    "examples/study-assets/Lantern.glb": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "a79458c4b02d695187a952f23a63b8bf278e7bc3d316a3c2a314f2d6974181f1",
+      "bytes": 9564264
+    },
+    "examples/study-assets/SheenChair.glb": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "f0af2a2b102d28d540236306ae19f8fb36842df76bd38cf76f063f9bd2853399",
+      "bytes": 4125648
+    },
+    "examples/study-assets/WaterBottle.glb": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "b337e526fd6a162013c2984aeec163f5fbb4f717252724dfc3f3458bd51df94b",
+      "bytes": 8966700
+    },
+    "examples/third-party/ASSETS.json": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "9878bef89942adefc6ef2a5e571cd3e74d20159db071d62d237d754846275c65",
+      "bytes": 2157
+    },
+    "examples/third-party/BarramundiFish-LICENSE.md": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "668819801937f5b3c4602ca744ddf06ef104e809b36795954ccb9072581a1f08",
+      "bytes": 777
+    },
+    "examples/third-party/BarramundiFish-README.md": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "0a872d23709643379fe2a13261d535d110060d73154ad9b2141a90f3a49351c4",
+      "bytes": 959
+    },
+    "examples/third-party/CC0-1.0.txt": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "a43fc2004d1e073f1107a1f6146664d08dae6cea93cb828742a4bec6da828e91",
+      "bytes": 6533
+    },
+    "examples/third-party/Khronos-REUSE.toml": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "8cb40250e576bbad437e0e65a3ed4616ac504a0ff92562514aa2f42dbcd5fdbd",
+      "bytes": 28647
+    },
+    "examples/third-party/Lantern-LICENSE.md": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "59fcd6131454dd17312ff9671094bfe9139f3b301d0c3e3b1a5a7e4ee1b0c75a",
+      "bytes": 911
+    },
+    "examples/third-party/Lantern-README.md": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "58a4903ae9c0bbb7d3f6ff1b9263b3b480edb7ca82109afdb06723275835a6c7",
+      "bytes": 1080
+    },
+    "examples/third-party/SheenChair-LICENSE.md": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "52912ef39b0f19a2bf816de4fc5a161d058c334a912633f5470cf2c83e9c10c5",
+      "bytes": 773
+    },
+    "examples/third-party/SheenChair-README.md": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "7bbb705e0532711b80a512161da64ab0f2a719412121daf24b8177bdbdbaca7a",
+      "bytes": 4250
+    },
+    "examples/third-party/WaterBottle-LICENSE.md": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "33cddcace3d46b3dec14275eff753c5879d5c55462a1bdce7981db4a5adb9a6b",
+      "bytes": 774
+    },
+    "examples/third-party/WaterBottle-README.md": {
+      "purpose": "local study models and upstream license notices",
+      "sha256": "4ddb88bb6b835ab1b658041f1c5391b5b2128be65725d1ef84b1e434d818eb1c",
+      "bytes": 1004
+    },
+    "examples/tech_environment/curved/fixture.blend": {
+      "purpose": "native sample inputs for geometry and support",
+      "sha256": "d42daf501ed6bbaa6411d5b565ea1dfdfbc2873428d39923318263afcb9590c7",
+      "bytes": 110901
+    },
+    "examples/tech_environment/fixture.blend": {
+      "purpose": "native sample inputs for geometry and support",
+      "sha256": "adcc797069d4f1cdebd9a7e96615141c35f9716d1ef39e66d753f969f9b922cc",
+      "bytes": 87270
+    },
+    "examples/tech_geometry/panel.blend": {
+      "purpose": "native sample inputs for geometry and support",
+      "sha256": "23d3a816a8ae8d3d65f352ac097108820e72359349778d68abb7af8b1228dc0f",
+      "bytes": 98093
+    },
+    "examples/orrery/workshop.blend": {
+      "purpose": "editable orrery and its browser-ready sample",
+      "sha256": "0c506047dee1d18c1e0e69b31290a73833d5686d392a34b153ad1988f884a5a7",
+      "bytes": 240573
+    },
+    "examples/orrery/workshop.glb": {
+      "purpose": "editable orrery and its browser-ready sample",
+      "sha256": "53411df1c6a4cfacec8b216c2e686f6b9f908b13c2a1cc01d5f738118f01595d",
+      "bytes": 724208
+    }
+  }
+}

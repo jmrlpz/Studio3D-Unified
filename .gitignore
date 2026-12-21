@@ -19,3 +19,26 @@ runtime-manifest.json
 *.pfx
 *.pem
 *.key
+
+# Local offline dependencies and assets listed in docs/local-resources.json
+/vendor/
+/examples/study-assets/BarramundiFish.glb
+/examples/study-assets/Lantern.glb
+/examples/study-assets/SheenChair.glb
+/examples/study-assets/WaterBottle.glb
+/examples/third-party/ASSETS.json
+/examples/third-party/BarramundiFish-LICENSE.md
+/examples/third-party/BarramundiFish-README.md
+/examples/third-party/CC0-1.0.txt
+/examples/third-party/Khronos-REUSE.toml
+/examples/third-party/Lantern-LICENSE.md
+/examples/third-party/Lantern-README.md
+/examples/third-party/SheenChair-LICENSE.md
+/examples/third-party/SheenChair-README.md
+/examples/third-party/WaterBottle-LICENSE.md
+/examples/third-party/WaterBottle-README.md
+/examples/tech_environment/curved/fixture.blend
+/examples/tech_environment/fixture.blend
+/examples/tech_geometry/panel.blend
+/examples/orrery/workshop.blend
+/examples/orrery/workshop.glb

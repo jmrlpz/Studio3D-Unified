@@ -68,3 +68,14 @@ meet those checks. The short generated 12 fps motion fixture requires correct
 flash frame/time within one decoded frame and zero matched-clean false
 positives. Leave region, cause and aesthetics unknown when evidence cannot
 establish them. Neither fixture supplies a blind participant result.
+
+## Standalone templates to copy into separate sessions
+
+- [Native participant](adaptive-participants/NATIVE.md)
+- [Assisted participant](adaptive-participants/ASSISTED.md)
+- [Blind human reviewer](adaptive-participants/REVIEWER.md)
+- [Private coordinator and mapping](adaptive-participants/COORDINATOR-PRIVATE.md)
+
+The operator supplies the same new task and hash-locked inputs separately.
+Do not send the private mapping to participants or reviewers. These are
+unfilled templates, not completed trials or preselected model names.

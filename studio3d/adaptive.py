@@ -137,6 +137,22 @@ def execute(args):
     if result["scene"]:
         require(digest(out / result["scene"]["path"]) == result["scene"]["sha256"], "Protected scene changed")
     result["status"] = "completed" if result["scene"] else "planning_only"
+    if args.apply_scoped and result["scene"]:
+        incomplete = []
+        if result["preview"]["status"] != "rendered":
+            incomplete.append("No requested or permitted fallback preview rendered.")
+        candidate_status = result["candidate"]["status"]
+        if candidate_status not in {"candidate", "none"}:
+            incomplete.append("The scoped correction did not yield a verified sibling scene.")
+        if candidate_status == "candidate" and args.engine != "three":
+            native_baseline = result.get("baseline_native", result["preview"])
+            if (native_baseline.get("observed_backend") != "blender-cycles-cpu" or
+                native_baseline.get("status") != "rendered" or
+                result.get("candidate_native", {}).get("status") != "rendered"):
+                incomplete.append("Matched native baseline and candidate previews are not both verified.")
+        if incomplete:
+            result["status"] = "partial"
+            result["status_details"] = incomplete
     result["manifest"] = "manifest.json"
     write(manifest_path, result)
     return result

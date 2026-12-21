@@ -29,6 +29,10 @@ def route(*terms,limit=3):
                      fallback='Inspect capture/frames.json. Use a contrasting level full turn. See docs/MAKE.md')
             head='Build a lit editable display and inspect motion. Add registered plates for reversible material fitting.'
             boost=10
+        elif p.parent.name == 'visual-validation' and query.intersection({'crops','protected'}):
+            row.update(command='compare', input='--baseline A.png --revised B.png --captures A.json B.json --out NEW',
+                       result='Matched crops and metrics.json', fallback='See docs/visual-direction.md for capture controls')
+            head='Repeat --region LABEL LEFT TOP RIGHT BOTTOM for the target and protected details.'
         elif continuity and query.intersection(continuity['terms']):
             row=continuity
             boost=7

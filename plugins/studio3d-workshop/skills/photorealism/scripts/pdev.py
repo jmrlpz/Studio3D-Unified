@@ -79,17 +79,56 @@ def asset_audit(a):
     return 2 if errors else 0
 
 
+def matched_controls(paths, images, size, change):
+    from studio3d.production_evidence import KEYS, named, read_json, validate_controls
+    records = []
+    for path, image in zip(paths, images, strict=True):
+        record = read_json(Path(path))
+        if not isinstance(record, dict) or not all(named(record.get(k)) for k in ('scene_id','render_id')):
+            raise ValueError('Capture requires valid scene and render identifiers')
+        validate_controls(record, record['scene_id'], record['render_id'], digest(Path(image)), list(size))
+        records.append(record)
+    fields = ('scene_id', *KEYS, 'transform', 'units', 'lens_mm', 'shift_x', 'shift_y')
+    mismatch = [key for key in fields if key != change and records[0].get(key) != records[1].get(key)]
+    if mismatch:
+        raise ValueError('Unmatched captures: '+', '.join(mismatch))
+    return [r['render_id'] for r in records]
+
+
 def compare(a):
     try: from PIL import Image, ImageChops, ImageDraw, ImageStat
     except ImportError: raise ValueError('Pillow is required: python -m pip install Pillow')
     with Image.open(a.baseline) as im: before=im.convert('RGB')
     with Image.open(a.revised) as im: after=im.convert('RGB')
     if before.size!=after.size: raise ValueError('Images must have identical dimensions; no automatic alignment')
-    w,h=before.size; diff=ImageChops.difference(before,after); hist=diff.histogram(); n=w*h*3
+    if a.change and not a.captures:
+        raise ValueError('--change requires --captures')
+    controls = matched_controls(a.captures, (a.baseline,a.revised), before.size, a.change) if a.captures else None
+    w,h=before.size
+    regions = {}
+    for label, left, top, right, bottom in a.region or []:
+        box = tuple(map(int,(left,top,right,bottom)))
+        if label in regions or not (0 <= box[0] < box[2] <= w and 0 <= box[1] < box[3] <= h):
+            raise ValueError('Use unique region labels and in-frame pixel bounds')
+        regions[label] = box
+    diff=ImageChops.difference(before,after); hist=diff.histogram(); n=w*h*3
     mae=sum((i%256)*v for i,v in enumerate(hist))/n
     mse=sum((i%256)**2*v for i,v in enumerate(hist))/n
     metrics={'width':w,'height':h,'mae_rgb_0_255':mae,'rmse_rgb_0_255':math.sqrt(mse),'psnr_db':None if mse==0 else 10*math.log10(255**2/mse),'identical':mse==0,'baseline_sha256':digest(Path(a.baseline)),'revised_sha256':digest(Path(a.revised)),'note':'Pixel-change metrics, not realism or perceptual quality scores.'}
+    metrics.update(alignment='matched controls' if controls else 'dimensions only', renders=controls,
+                   intentional_change=a.change, regions={})
     out=Path(a.out); out.mkdir(parents=True,exist_ok=True)
+    for index, (label, box) in enumerate(regions.items()):
+        crops = [image.crop(box) for image in (before, after)]
+        width, height = crops[0].size
+        pair = Image.new('RGB',(width*2,height))
+        for column, crop in enumerate(crops):
+            pair.paste(crop,(column*width,0))
+        file = f'region-{index}.png'
+        pair.save(out/file)
+        metrics['regions'][label] = dict(box=box, file=file,
+            mean_luma=[ImageStat.Stat(c.convert('L')).mean[0] for c in crops],
+            mae_rgb_0_255=sum(ImageStat.Stat(diff.crop(box)).mean)/3)
     sheet=Image.new('RGB',(w*2,h+26),(28,28,28)); sheet.paste(before,(0,26)); sheet.paste(after,(w,26)); d=ImageDraw.Draw(sheet); d.text((5,5),'BASELINE',fill='white'); d.text((w+5,5),'REVISED',fill='white'); sheet.save(out/'comparison.png')
     diff.point(lambda x:min(255,x*4)).save(out/'difference-x4.png'); output(metrics,out/'metrics.json'); return 0
 
@@ -233,7 +272,11 @@ def main(argv=None):
             c.add_argument('--compact',action='store_true')
         return c
     req={'required':True}; project=('--project',req); manifest=('--manifest',req)
-    command('doctor',doctor,[]); command('init',init,[project,('--lean',{'action':'store_true'})]); command('asset-audit',asset_audit,[project,manifest]); command('compare',compare,[(x,req) for x in ('--baseline','--revised','--out')]); command('profile',profile,[('--csv',req),('--budget-ms',{'type':float,'default':16.67}),('--out',{})]); command('gate',gate,[project,manifest]); command('package',package,[project,('--out',req),('--include',{'action':'append','required':True})])
+    command('compare', compare, [(x,req) for x in ('--baseline','--revised','--out')] + [
+        ('--captures',dict(nargs=2,metavar=('BASE_JSON','REVISED_JSON'),help='verify production capture controls and image hashes')),
+        ('--change',dict(choices=['lighting_id','exposure_ev'],help='allow one intentional control change')),
+        ('--region',dict(nargs=5,action='append',metavar=('LABEL','LEFT','TOP','RIGHT','BOTTOM'),help='compare one crop in pixels, repeat for protected details'))])
+    command('doctor',doctor,[]); command('init',init,[project,('--lean',{'action':'store_true'})]); command('asset-audit',asset_audit,[project,manifest]); command('profile',profile,[('--csv',req),('--budget-ms',{'type':float,'default':16.67}),('--out',{})]); command('gate',gate,[project,manifest]); command('package',package,[project,('--out',req),('--include',{'action':'append','required':True})])
     c=command('stamp',stamp,[project,('--settings',req),('--include',{'action':'append','required':True})])
     mode=c.add_mutually_exclusive_group(required=True)
     mode.add_argument('--out')

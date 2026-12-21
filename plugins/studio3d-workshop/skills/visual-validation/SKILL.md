@@ -5,6 +5,8 @@ description: Perform controlled baseline/revised rendering comparisons, photogra
 
 # Visual validation
 
+For matched crops use `pdev.py compare --help`. Supply capture records to verify camera and time, and repeat --region for the target and protected background. Review against the best accepted pass. See [visual direction](../../../../docs/visual-direction.md) for the optional production route.
+
 For separate axis states use `pdev.py assess` with hashed records, actual renders and reviewer. See the coordinator for paths. If unavailable, keep unsupported axes unverified.
 
 Define fixed views and actual acceptance thresholds before editing. Record commit, engine, camera, exposure, seed, time, resolution, quality preset, platform and target features. Capture actual baseline and revised output with matching settings unless the setting is the tested variable. Use uncompressed PNG where possible and preserve raw files.

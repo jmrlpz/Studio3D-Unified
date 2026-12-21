@@ -12,6 +12,8 @@ def brief(symptom=None):
                 'Use one printable symptom (1–160 characters)')
     text=' '+' '.join(re.findall(r'\w+',(symptom or '').casefold()))+' '
     cues=[
+        ('protected background','compare','Check matched captures and compare the target and protected crops separately.'),
+        ('matched crops','compare','Check matched captures and compare the target and protected crops separately.'),
         ('plinth','support','Prove negative cover/positive gap in the evaluated scene before correcting it.'),
         ('soil cover','support','Prove negative cover/positive gap in the evaluated scene before correcting it.'),
         ('wrong roughness channel','orm','Check packed green roughness in noncolor space; preserve shared image consumers.'),
@@ -24,7 +26,7 @@ def brief(symptom=None):
     recommendation=None
     if len(matches)==1:
         op,advice=next(iter(matches.items()))
-        guides={'support':'docs/tech-support.md','dynamics':'docs/tech-delivery.md',
+        guides={'compare':'docs/visual-direction.md','support':'docs/tech-support.md','dynamics':'docs/tech-delivery.md',
                 'orm':'docs/tech-materials-workflow.md'}
         recommendation=dict(evidence=advice,next=(['read',guides[op]] if op in guides else ['tech','describe',op]))
     return dict(status='native_first',runbook=PATH,executed=False,

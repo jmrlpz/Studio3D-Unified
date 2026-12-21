@@ -1,5 +1,7 @@
 # Native production and reversible edits
 
+For protected details and reproducible comparisons see [visual direction](visual-direction.md).
+
 Use your preferred native tools. For an authorized image or clip, record its hash, frame times, dimensions and rights. Separate observed edges, camera evidence and light direction from inferred depth and unknown back surfaces. Author an editable scene, lock a comparison view and inspect a second angle. Keep the runtime export separate. Choose a measured correction only when it resolves a visible problem.
 
 Run `studio3d.cmd tech brief --query "floating plants"` for optional guidance. The read-only MCP server offers native_brief and runtime_info alongside lookup, operators, calculate and fit_plan. Use CLI scene, make, native, finish and recover for production. They can read files, launch Blender or write outputs and remain outside discovery.

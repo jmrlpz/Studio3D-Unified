@@ -275,11 +275,21 @@ class AdaptiveWorkflow(unittest.TestCase):
 
         self.audit_sibling(out, manifest)
         preview = manifest['preview']
-        self.assertEqual(preview['requested_engine'], 'blender')
-        self.assertNotIn('fallback', manifest)
+        self.assertIn(preview['requested_engine'], ('auto', 'blender'))
+        if preview['requested_engine'] == 'blender':
+            self.assertNotIn('fallback', manifest)
+            self.assertEqual(preview['artifact_root'], 'preview')
+        if 'baseline_native' in manifest:
+            self.assertEqual(preview['requested_engine'], 'auto')
+            baseline = manifest['baseline_native']
+            baseline_dir = out/'baseline-native'
+        else:
+            self.assertIn(preview['artifact_root'], ('preview', 'native'))
+            baseline = preview
+            baseline_dir = out/preview['artifact_root']
         native = []
         pair = (
-            (preview, out/'preview', manifest['scene']['sha256']),
+            (baseline, baseline_dir, manifest['scene']['sha256']),
             (manifest['candidate_native'], out/'candidate-native', manifest['candidate']['scene_sha256']),
         )
         for stage, root, expected_scene_hash in pair:
@@ -303,6 +313,15 @@ class AdaptiveWorkflow(unittest.TestCase):
             self.assertEqual(reopened['setup'], 'fresh-process, autoexec disabled')
             self.assertEqual(reopened['units'], 'm')
             self.assertTrue({'base', 'stage', 'upright'} <= set(reopened['meshes']))
+            interchange = receipt['glb']
+            self.assertTrue(interchange['validated'])
+            self.assertEqual(interchange['errors'], 0)
+            self.assertEqual(interchange['coordinates'], 'right-handed Y-up')
+            self.assertEqual(interchange['units'], 'm')
+            for name in ('base', 'stage', 'upright'):
+                mesh = interchange['meshes'][name]
+                self.assertTrue({'NORMAL', 'POSITION', 'TEXCOORD_0'} <= set(mesh['attributes']))
+                self.assertTrue(mesh['material'])
             native.append(receipt)
             blend = self.safe_artifact(root, artifacts['source'])
             self.assertEqual(blend.suffix, '.blend')
@@ -317,6 +336,7 @@ class AdaptiveWorkflow(unittest.TestCase):
         for name in ('base', 'stage'):
             self.assertEqual(baseline['native']['editable'][name], candidate['native']['editable'][name])
             self.assertEqual(baseline['native']['meshes'][name], candidate['native']['meshes'][name])
+            self.assertEqual(baseline['glb']['meshes'][name], candidate['glb']['meshes'][name])
         before, after = (next(contact for contact in row['native']['contacts']
                               if contact['above'] == 'upright' and contact['below'] == 'base')
                          for row in native)

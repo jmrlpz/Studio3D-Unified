@@ -25,6 +25,7 @@ class AssemblyLookTest(TestCase):
         window = finish["window"]
         self.assertEqual(window["kind"], "AREA")
         self.assertGreater(window["height_m"], window["width_m"])
+        self.assertEqual(window["aim_m"][2], window["location_m"][2])
         for asset, role in (("body", "porcelain"), ("removable", "celadon")):
             surf = finish["surfaces"][asset]
             self.assertEqual(surf["role"], role)

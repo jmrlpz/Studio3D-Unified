@@ -8,7 +8,9 @@ from math import isclose
 
 _WINDOW = {
     "id": "window", "kind": "AREA", "shape": "RECTANGLE",
-    "location_m": [-.22, .04, .215], "aim_m": [0, 0, .012],
+    # The emitter stands in a vertical wall plane, rather than tilting down
+    # like a studio softbox. Its elevated aperture still lights the tray from above.
+    "location_m": [-.22, .04, .215], "aim_m": [0, 0, .215],
     "width_m": .28, "height_m": .34, "power_w": 15.0,
     "color_linear": [.92, .97, 1.0],
 }

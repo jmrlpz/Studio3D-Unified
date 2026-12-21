@@ -29,35 +29,80 @@ the broader cinematic references are matched performance controls.
   a broad window response, glaze versus unglazed ceramic, and the scoop
   silhouette. Technical validity does not decide artistic acceptance.
 
-## First checks
+## Public entry points
 
-From the provisioned source checkout:
+From the provisioned checkout, choose a local UTF-8 brief or explicit
+Assembly.v1 JSON sidecar. Choose a **new** output directory for each
+invocation, including the dry run. Do not overwrite the authored source or a
+previous stage.
 
 ```sh
-python -B -m studio3d adaptive --help
-python -B -m unittest discover -s tests -p test_assembly_flow.py -v
+python -B -m studio3d assembly --brief brief.txt --out Tray-plan --dry-run --json
+python -B -m studio3d assembly --spec assembly-spec.json --out Tray-mesh --mesh-only --json
+python -B -m studio3d assembly --brief brief.txt --out Tray-captures --json
 ```
 
-The integration tests cover the existing no-write adaptive handoff, pure
-assembly planning/spec validation when the planner is present, and refusal of
-invalid input. In an integrated assembly candidate, set
-`STUDIO3D_REQUIRE_ASSEMBLY_PLAN=1` so missing planner source is a failure,
-not a skip. These shipping-safe smoke tests do not start Blender. The new
-assembly is not yet offered as a public CLI in this first checkpoint. Use
-the runtime's native build evidence only when the editable source and actual
-capture artifacts are available. Label diagnostic, missing and partial
-stages explicitly.
+The dry run previews the validated scope and writes nothing. An unsupported
+brief can return `planning_only` as a native handoff; no replacement tray
+is generated. An explicit metric spec avoids asking the planner to infer
+dimensions and camera poses. Check the active checkout and local Blender
+prerequisites rather than relying on a global environment.
+
+A normal run archives `manifest.json`; read the top-level status and the
+actual `native/` stage before opening a derivative. `geometry_verified`
+means the editable source reopened and bounded engineering/capture checks
+passed. `editable_unrendered` is mesh-only, not rendered delivery.
+`partial` and `blocked` preserve limitations and do not indicate acceptance.
+The output may return process exit 0 for a truthful planning/partial
+receipt; inspect that status. Unsafe or invalid input and existing output
+paths are refused. The experimental finish is not a public mode or a default.
+
+For a supported run, `assembly-spec.json` is the validated sidecar and
+`native/receipt.json` binds the stage's actual artifacts and measurements.
+Protected cameras/stage/light and the original input are still authoritative.
+A verified derivative never overwrites the previous one: to return to it,
+reopen the saved prior source by its path and digest, without copying new
+files over it. Artistic review remains pending even when engineering checks
+pass.
+
+No-render acceptance:
+
+```sh
+STUDIO3D_REQUIRE_ASSEMBLY_PLAN=1 STUDIO3D_REQUIRE_ASSEMBLY_CLI=1 \
+  python -B -m unittest discover -s tests -p test_assembly_flow.py -v
+```
+
+These tests exercise finite receipts, no-write dry runs, no overwrite, native
+handoff and deliberate missing Blender without actually starting a renderer.
+To independently check a previously rendered public result, set
+`STUDIO3D_ASSEMBLY_ARCHIVE` to its existing directory; the opt-in test reads
+the manifest, hashes and actual saved captures, without rerendering.
 
 ## Fair comparison
 
 Keep shared inputs and renderer/device, base/stage/light, view settings,
 resolution, seed, time allotment and acceptance thresholds the same.
-Record setup, first useful preview, first *same-target* technical pass and
-final delivery separately; count attempts, retries, renders, operator
-adoptions, human intervention and any observed resource usage. Do not infer
-tokens from minutes. Check the protected base and both views before
-comparing appearance. Use a separate frozen view for final transfer where
-available; do not tune on it.
+Record setup/import, first useful preview, earliest saved *same-target*
+technical pass and final delivery separately. Count attempts, retries,
+renders, adopted operators, manual edits, human interventions and observed
+resource usage. Wall time starts at brief/input release and includes the
+corresponding setup, wait, correction and export time. Do not infer tokens
+from minutes. Check both locked views and the scoped empty state. Freeze
+inputs and acceptance criteria first; if using a separately held view for
+transfer, compare it after the source freeze without tuning on it.
+
+Technical gates are binary and separate from human art review. For a later
+equivalent-quality claim, evaluate both anonymized cases on 0–5 scales for
+shape/physical fit, ceramic versus celadon appearance, and matched-view
+recess legibility/composition. Use equal weights, fixed 0 (unusable),
+3 (readable with visible deficiencies) and 5 (meets all predeclared targets)
+anchors and a separately documented opinion for motion/interaction only
+when actually tested. Both must satisfy every critical gate and reach a
+predeclared common human target (default mean ≥4, no dimension <3; candidate
+deficit ≤0.5/5). Do not require all pixels to stay equal: local material
+changes can cause genuine indirect lighting. Flag unexplained shifts and
+missing controls, and never infer artistry from a clipping count, a mesh
+check or a brightness change alone.
 
 Measure time savings only when both arms reach the **same** predeclared
 technical and visual requirements. An approximate 50% effort target is an

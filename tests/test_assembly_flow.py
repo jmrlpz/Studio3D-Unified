@@ -1,8 +1,10 @@
 """Minimum assembly lab acceptance without launching a renderer."""
 from copy import deepcopy
 from importlib.util import find_spec
+import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -46,9 +48,9 @@ def dev_spec():
     }
 
 
-def cli(*args):
+def cli(*args, env=None):
     return subprocess.run([sys.executable, "-B", "-m", "studio3d", *map(str, args)],
-                          cwd=ROOT, capture_output=True, text=True, timeout=15)
+                          cwd=ROOT, capture_output=True, text=True, timeout=15, env=env)
 
 
 class OldWorkflowCompatibility(unittest.TestCase):
@@ -134,3 +136,161 @@ class AssemblyPlanCompatibility(unittest.TestCase):
             with self.subTest(name=name):
                 with self.assertRaises(ValueError):
                     validate_spec(sample)
+
+
+def read_finite_json(text):
+    def not_finite(token):
+        raise AssertionError(f"Unexpected non-finite JSON token {token}")
+    return json.loads(text, parse_constant=not_finite)
+
+
+class AssemblyPublicCompatibility(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        process = cli("--help")
+        if process.returncode != 0:
+            raise AssertionError(process.stderr)
+        if re.search(r"^\s+assembly\s", process.stdout, flags=re.MULTILINE) is None:
+            if os.environ.get("STUDIO3D_REQUIRE_ASSEMBLY_CLI") == "1":
+                raise AssertionError("Required assembly CLI has not been integrated")
+            raise unittest.SkipTest("Optional assembly CLI is not registered in this worktree")
+
+    def fixture(self):
+        temp = tempfile.TemporaryDirectory(prefix="assembly-public-cli-")
+        self.addCleanup(temp.cleanup)
+        return Path(temp.name).resolve()
+
+    def invoke(self, flag, source, out, *extra, env=None):
+        return cli("assembly", flag, source, "--out", out, *extra, "--json", env=env)
+
+    def assert_no_write_dry_run(self, flag, source, out):
+        original = source.read_bytes()
+        result = self.invoke(flag, source, out, "--dry-run")
+        self.assertEqual(result.returncode, 0, (result.stdout, result.stderr))
+        receipt = read_finite_json(result.stdout)
+        self.assertTrue(receipt["dry_run"])
+        self.assertEqual(receipt["writes"], 0)
+        self.assertEqual(receipt["status"], "planned")
+        self.assertEqual(receipt["schema_version"], 1)
+        self.assertEqual(receipt["input"]["kind"], flag.removeprefix("--"))
+        self.assertEqual(receipt["input"]["sha256"], hashlib.sha256(original).hexdigest())
+        self.assertEqual(receipt["plan"]["spec"]["body"]["length_m"], .18)
+        self.assertEqual(receipt["accepted_state"], "unchanged")
+        self.assertFalse(out.exists())
+        self.assertEqual(source.read_bytes(), original)
+        return receipt
+
+    def test_real_public_brief_and_spec_dry_runs_are_finite_and_write_nothing(self):
+        root = self.fixture()
+        brief, spec = root/"brief.txt", root/"assembly.json"
+        brief.write_text(DEV_BRIEF, encoding="utf-8")
+        spec.write_text(json.dumps(dev_spec()), encoding="utf-8")
+        for flag, source in (("--brief", brief), ("--spec", spec)):
+            with self.subTest(flag=flag):
+                self.assert_no_write_dry_run(flag, source, root/"fresh-dry-run")
+
+    def test_bad_spec_and_existing_output_do_not_overwrite(self):
+        root = self.fixture()
+        illegal, good = root/"bad.json", root/"good.json"
+        spec = dev_spec()
+        spec["wells"][1]["center_m"] = spec["wells"][0]["center_m"]
+        illegal.write_text(json.dumps(spec), encoding="utf-8")
+        good.write_text(json.dumps(dev_spec()), encoding="utf-8")
+        missing = root/"may-not-exist"
+        failed = self.invoke("--spec", illegal, missing, "--dry-run")
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertFalse(missing.exists())
+        prior = root/"earlier-candidate"
+        prior.mkdir()
+        marker = prior/"keep"
+        marker.write_text("previous accepted source", encoding="utf-8")
+        rejected = self.invoke("--spec", good, prior, env=self.lock_scope(root))
+        self.assertEqual(rejected.returncode, 2, (rejected.stdout, rejected.stderr))
+        self.assertEqual(list(prior.iterdir()), [marker])
+        self.assertEqual(marker.read_text(encoding="utf-8"), "previous accepted source")
+
+    def lock_scope(self, root):
+        # These tests never render; isolate their bookkeeping lock from the
+        # concurrent native evaluation window.
+        run_tmp = root/"tmp"
+        run_tmp.mkdir(exist_ok=True)
+        return dict(os.environ, TMPDIR=str(run_tmp), TEMP=str(run_tmp), TMP=str(run_tmp))
+
+    def test_unsupported_brief_returns_native_planning_only(self):
+        root = self.fixture()
+        source, out = root/"unrelated.txt", root/"unsupported"
+        source.write_text(OTHER_BRIEF, encoding="utf-8")
+        run = self.invoke("--brief", source, out, env=self.lock_scope(root))
+        self.assertEqual(run.returncode, 0, (run.stdout, run.stderr))
+        manifest = read_finite_json((out/"manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(read_finite_json(run.stdout), manifest)
+        self.assertEqual(manifest["status"], "planning_only")
+        self.assertEqual(manifest["plan"]["status"], "native")
+        self.assertIsNone(manifest["plan"]["spec"])
+        self.assertNotIn("native", manifest)
+        self.assertFalse((out/"assembly-spec.json").exists())
+        self.assertEqual(manifest["accepted_state"], "unchanged")
+
+    def test_missing_blender_archives_partial_without_claiming_reopen(self):
+        root = self.fixture()
+        source, out = root/"valid.json", root/"partial"
+        source.write_text(json.dumps(dev_spec()), encoding="utf-8")
+        original = source.read_bytes()
+        no_blender = root/"nonexistent-Blender"
+        self.assertFalse(no_blender.exists())
+        env = self.lock_scope(root) | {"STUDIO3D_BLENDER": str(no_blender)}
+        run = self.invoke("--spec", source, out, env=env)
+        self.assertEqual(run.returncode, 0, (run.stdout, run.stderr))
+        manifest = read_finite_json((out/"manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(read_finite_json(run.stdout), manifest)
+        self.assertEqual(manifest["schema_version"], 1)
+        self.assertEqual(manifest["status"], "partial")
+        self.assertEqual(manifest["visual_review"], "pending")
+        self.assertEqual(manifest["accepted_state"], "unchanged")
+        self.assertEqual(manifest["input"]["sha256"], hashlib.sha256(original).hexdigest())
+        self.assertEqual(source.read_bytes(), original)
+        self.assertEqual(manifest["native"]["artifact_root"], "native")
+        self.assertEqual(manifest["native"]["status"], "unavailable")
+        self.assertIsNone(manifest["native"]["observed_backend"])
+        self.assertNotIn("verification", manifest)
+        self.assertNotIn("source", manifest["native"]["artifacts"])
+        self.assertNotIn("hero", manifest["native"]["artifacts"])
+        self.assertTrue((out/"assembly-spec.json").is_file())
+
+    def test_opt_in_archive_has_verified_finite_source_and_capture_refs(self):
+        archive = os.environ.get("STUDIO3D_ASSEMBLY_ARCHIVE")
+        if not archive:
+            self.skipTest("Set STUDIO3D_ASSEMBLY_ARCHIVE to a verified existing public output; never rerenders")
+        root = Path(archive).resolve(strict=True)
+        manifest_file = root/"manifest.json"
+        original_digest = hashlib.sha256(manifest_file.read_bytes()).hexdigest()
+        manifest = read_finite_json(manifest_file.read_text(encoding="utf-8"))
+        self.assertEqual(manifest["status"], "geometry_verified")
+        self.assertEqual(manifest["visual_review"], "pending")
+        self.assertEqual(manifest["accepted_state"], "unchanged")
+        self.assertEqual(manifest["verification"]["status"], "pass")
+        stage = manifest["native"]
+        self.assertEqual(stage["artifact_root"], "native")
+        self.assertEqual(stage["status"], "rendered")
+        self.assertEqual(stage["observed_backend"], "blender-cycles-cpu")
+        files = {}
+        for role, name in stage["artifacts"].items():
+            self.assertTrue(name and "/" not in name and "\\" not in name and ":" not in name)
+            target = root/"native"/name
+            self.assertFalse(target.is_symlink())
+            self.assertTrue(target.resolve(strict=True).is_relative_to(root/"native"))
+            self.assertTrue(target.is_file() and target.stat().st_size > 0, role)
+            files[role] = target
+        self.assertTrue({"source", "measurements", "receipt", "hero", "alternate"} <= files.keys())
+        native = read_finite_json(files["receipt"].read_text(encoding="utf-8"))
+        self.assertTrue(native["source_reopened"])
+        from PIL import Image, ImageStat
+        for role in ("hero", "alternate"):
+            with Image.open(files[role], formats=["PNG"]) as image:
+                self.assertEqual(image.size, (256, 192))
+                self.assertGreater(max(ImageStat.Stat(image.convert("RGB")).stddev), 2.0)
+        self.assertEqual(set(native["hashes"]), set(files)-{"receipt"})
+        for role, expected in native["hashes"].items():
+            self.assertEqual(hashlib.sha256(files[role].read_bytes()).hexdigest(), expected, role)
+        self.assertEqual(native["input_sha256"], hashlib.sha256((root/"assembly-spec.json").read_bytes()).hexdigest())
+        self.assertEqual(hashlib.sha256(manifest_file.read_bytes()).hexdigest(), original_digest)

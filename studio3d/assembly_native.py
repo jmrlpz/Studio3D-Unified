@@ -148,12 +148,14 @@ def _verify_images(out, include_empty=False):
     return checked
 
 
-def _bind_access_observation(measurement, policy):
+def _bind_access_observation(measurement, policy, canonical_sha256):
     """Bind native samples to the frozen policy; leave trajectory grading to evidence."""
     report = measurement.get("access")
     require(isinstance(report,dict) and report.get("schema_version") == 1
-            and report.get("plan_sha256") == policy["policy_sha256"],
-            "Native access observation did not match the locked policy")
+            and report.get("plan_sha256") == policy["policy_sha256"]
+            and report.get("policy_id") == policy["policy_id"]
+            and report.get("source_sha256") == canonical_sha256,
+            "Native access observation did not match the locked policy and source")
     state = report.get("status")
     samples = report.get("samples")
     require(state in ("pass","blocked") and isinstance(samples,list)
@@ -264,7 +266,7 @@ def build_native(spec_path: Path, out: Path, *, render: bool = True,
                     "Experimental scoop is not one closed evaluated mesh")
         if access_policy is not None:
             step = "bind sampled access proof"
-            access = _bind_access_observation(measurement_doc, access_policy)
+            access = _bind_access_observation(measurement_doc, access_policy, record["spec_sha256"])
             record["access"] = result["access"] = access
         if render:
             step = "captures"

@@ -183,12 +183,13 @@ class LauncherTests(unittest.TestCase):
 
     def test_access_binding_rejects_mismatched_lock_and_unproven_clear(self):
         policy = dict(policy_id="scoop_access_jaws_v1",policy_sha256="p",samples=[{},{}])
-        observation = dict(access=dict(schema_version=1,plan_sha256="q",status="blocked",
+        observation = dict(access=dict(schema_version=1,plan_sha256="q",
+            policy_id="scoop_access_jaws_v1",source_sha256="s",status="blocked",
             samples=[{}],first_block={"sample":0},relief_decision="stop"))
         with self.assertRaisesRegex(ValueError,"locked policy"):
-            native._bind_access_observation(observation,policy)
+            native._bind_access_observation(observation,policy,"s")
         observation["access"]["plan_sha256"]="p"
-        self.assertEqual(native._bind_access_observation(observation,policy)["status"],"blocked")
+        self.assertEqual(native._bind_access_observation(observation,policy,"s")["status"],"blocked")
         observation["access"].update(status="pass",first_block=None)
         with self.assertRaisesRegex(ValueError,"complete-clear"):
-            native._bind_access_observation(observation,policy)
+            native._bind_access_observation(observation,policy,"s")

@@ -78,6 +78,46 @@ To independently check a previously rendered public result, set
 `STUDIO3D_ASSEMBLY_ARCHIVE` to its existing directory; the opt-in test reads
 the manifest, hashes and actual saved captures, without rerendering.
 
+## Optional scoop lift-cue trial
+
+Ordinary `assembly` commands still produce the original scoop. The optional
+native lab experiment `scoop_pinchtab` adds one small rounded feature **inside**
+the bowl. It does not enlarge the scoop, retune the look, edit the tray or
+nest, or raise the rim. It is deliberately a named experiment in the native
+API, not a default, an inferred intent, or a public CLI flag. A too-shallow
+or narrow insert can be refused instead of approximated.
+
+From the provisioned **trial** checkout only, with a local validated tray
+sidecar and a free native rendering slot, an operator can create fresh
+matched outputs programmatically:
+
+```python
+from pathlib import Path
+from studio3d.assembly_native import build_native
+
+spec = Path("assembly-spec.json").resolve(strict=True)
+for experiment, name in (("control", "Scoop-control"), ("scoop_pinchtab", "Scoop-trial")):
+    out = Path(name).resolve()
+    out.mkdir(exist_ok=False)
+    result = build_native(spec, out, experiment=experiment, include_empty=True)
+    print(result["status"], result["reason"], result.get("artifacts", {}))
+```
+
+Do not run another renderer concurrently. Both seated camera captures and
+the same-camera empty-well image use locked settings. The empty image only
+hides the scoop during capture; the archived editable source remains
+seated. Check the original spec and source hashes, actual native artifact
+receipt, same outer envelope and clearances, closed connected evaluated
+scoop, and the measured tip margin of at least 0.5 mm below the original
+rim. Seated and sampled lift poses are discrete checks, not continuous
+collision certification. An artificial pad witness, if recorded, does not
+establish actual hand access, comfort, extraction forces or material strength.
+
+Use the ungraded before/after board to decide if the lift cue reads under
+ordinary views. Engineering eligibility is separate from that decision.
+Rollback requires no edit: reopen the saved control `.blend` by path and
+hash and do not overwrite or promote either derivative automatically.
+
 ## Fair comparison
 
 Keep shared inputs and renderer/device, base/stage/light, view settings,

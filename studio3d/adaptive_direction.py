@@ -254,6 +254,23 @@ def _finish_check(ok, reason):
         raise _FinishRejected(reason)
 
 
+def _finish_aim_matches(scene, eye, pose):
+    from math import dist, hypot
+
+    look = scene["look_m"]
+    separation = dist(look, eye)
+    if not separation:
+        return False
+    toward = [(look[i] - eye[i]) / separation for i in range(3)]
+    # workshop's -Z/Y tracking aligns the camera's up with world Z projected
+    # into the image plane. This bounded composition has no vertical view.
+    up = [int(i == 2) - toward[2] * toward[i] for i in range(3)]
+    up_length = hypot(*up)
+    return (up_length > 1e-6
+            and -sum(pose[i][2] * toward[i] for i in range(3)) >= 1 - 1e-7
+            and sum(pose[i][1] * up[i] for i in range(3)) / up_length >= 1 - 1e-7)
+
+
 def _finish_stage(directory):
     from .base import digest, path, read, root_dir
     from .production_evidence import matrix, png
@@ -294,6 +311,13 @@ def _finish_stage(directory):
         _finish_check(controls["lens_mm"] == scene["lens_mm"]
                       and all(abs(pose[i][3] - scene[eye_field][i]) <= 2e-6 for i in range(3)),
                       f"{view} lens or eye conflicts with the pinned source.")
+        _finish_check(_finish_aim_matches(scene, scene[eye_field], pose),
+                      f"{view} aim or roll conflicts with the pinned source.")
+        key = controls["key"]["position_m"]
+        _finish_check(len(key) == 3 and all(finite(v) and abs(v - want) <= 2e-6
+                                           for v, want in zip(key, scene["key_m"]))
+                      and controls["sky"] == scene["sky"],
+                      f"{view} light position or sky conflicts with the pinned source.")
         shape, _ = png(path(root, view + ".png"))
         _finish_check(shape == [controls["width"], controls["height"]],
                       f"{view} PNG dimensions conflict with capture controls.")

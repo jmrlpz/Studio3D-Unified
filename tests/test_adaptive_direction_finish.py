@@ -1,6 +1,7 @@
 """Isolated receipt mutations, not synthetic claims of native rendering."""
 
 from copy import deepcopy
+import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -45,8 +46,14 @@ class TestFinishDirection(unittest.TestCase):
         captures = {}
         for i, (view, eye) in enumerate((("hero", self.scene["eye_m"]),
                                          ("alternate", self.scene["alternate_m"]))):
-            captures[view] = dict(camera_world_matrix=[
-                [1, 0, 0, eye[0]], [0, 1, 0, eye[1]], [0, 0, 1, eye[2]], [0, 0, 0, 1]],
+            look = self.scene["look_m"]
+            back = [(a - b) / math.dist(eye, look) for a, b in zip(eye, look)]
+            horizontal = math.hypot(*back[:2])
+            right = [-back[1] / horizontal, back[0] / horizontal, 0]
+            up = [-back[2] * right[1], back[2] * right[0],
+                  back[0] * right[1] - back[1] * right[0]]
+            matrix = [[*row] for row in zip(right, up, back, eye)] + [[0, 0, 0, 1]]
+            captures[view] = dict(camera_world_matrix=matrix,
                 lens_mm=48, camera_clip_m=[.001, 100], frame=1, projection="PERSP",
                 sensor_mm=[36, 24], sensor_fit="AUTO", sensor_shift=[0, 0],
                 key={"position_m": self.scene["key_m"]}, sky=self.scene["sky"],
@@ -73,14 +80,15 @@ class TestFinishDirection(unittest.TestCase):
             views={view: dict(upright=dict(mean_abs_rgb8_code_delta=.35))
                    for view in ("hero", "alternate")})
 
-    def amend(self, name, key, fn):
-        data = read(self.b / name)
+    def amend(self, name, key, fn, *, stage=None):
+        stage = self.b if stage is None else stage
+        data = read(stage / name)
         fn(data)
-        write(self.b / name, data)
-        receipt = read(self.b / "receipt.json")
+        write(stage / name, data)
+        receipt = read(stage / "receipt.json")
         receipt[key] = data
-        receipt["hashes"][name] = digest(self.b / name)
-        write(self.b / "receipt.json", receipt)
+        receipt["hashes"][name] = digest(stage / name)
+        write(stage / "receipt.json", receipt)
 
     def review(self, metrics=None, pin=None):
         return review_finish(self.a, self.b, self.evidence() if metrics is None else metrics,
@@ -123,6 +131,32 @@ class TestFinishDirection(unittest.TestCase):
         result = self.review()
         self.assertEqual(result["status"], "rejected")
         self.assertIn("metre-scaled", result["reason"])
+
+    def test_equal_but_misdirected_cameras_or_lights_reject_against_pinned_scene(self):
+        before = read(self.a / "captures.json")
+
+        def yaw(data):
+            pose = data["hero"]["camera_world_matrix"]
+            c, s = math.cos(math.radians(10)), math.sin(math.radians(10))
+            for axis in range(3):
+                x, y = pose[0][axis], pose[1][axis]
+                pose[0][axis], pose[1][axis] = c*x - s*y, s*x + c*y
+
+        def move_key(data):
+            data["hero"]["key"]["position_m"][0] += .01
+
+        for reason, alter in (("aim or roll", yaw), ("light position", move_key)):
+            with self.subTest(reason=reason):
+                for stage in (self.a, self.b):
+                    self.amend("captures.json", "captures", alter, stage=stage)
+                after = self.review()
+                self.assertEqual(after["status"], "rejected", after)
+                self.assertIn(reason, after["reason"])
+                self.assertEqual(after["accepted_state"], "unchanged")
+                self.assertIsNone(after["aligned_score"])
+                for stage in (self.a, self.b):
+                    self.amend("captures.json", "captures",
+                               lambda d: d.update(deepcopy(before)), stage=stage)
 
     def test_missing_stale_and_noop_crop_evidence_do_not_pass(self):
         self.assertEqual(self.review({}, None)["status"], "inconclusive")

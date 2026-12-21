@@ -56,6 +56,7 @@ class AdaptiveEvidenceTest(unittest.TestCase):
         out = self.output("out")
         result = observe(clip, {"image": {"status": "available"}}, out)
         json.dumps(result, allow_nan=False)
+        self.assertEqual(result["schema_version"], 1)
         self.assertEqual(result["status"], "observed")
         self.assertEqual(result["presentation"], "timestamped_images")
         self.assertEqual(result["summary"]["qualified_count"], 1)
@@ -124,6 +125,7 @@ class AdaptiveEvidenceTest(unittest.TestCase):
         with patch("studio3d.continuity.run", side_effect=AssertionError("must not decode")):
             result = observe(clip, {"video": True, "prefer_direct_video": True}, out)
         self.assertEqual(result["status"], "direct")
+        self.assertEqual(result["schema_version"], 1)
         self.assertFalse(result["inspected"])
         self.assertEqual(result["observations"], [])
         self.assertIsNone(result["region"])
@@ -135,6 +137,7 @@ class AdaptiveEvidenceTest(unittest.TestCase):
         out = self.output("out")
         result = observe(image, None, out)
         self.assertEqual(result["status"], "unsupported")
+        self.assertEqual(result["schema_version"], 1)
         self.assertIsNone(result["region"])
         self.assertEqual(observe(self.root / "missing.mp4", None, out)["status"], "unavailable")
         self.assertEqual(list(out.iterdir()), [])
@@ -149,6 +152,7 @@ class AdaptiveEvidenceTest(unittest.TestCase):
         with patch("studio3d.continuity.invoke", side_effect=Missing("Missing ffprobe")):
             result = observe(clip, {"video": True}, out)
         self.assertEqual(result["status"], "unavailable")
+        self.assertEqual(result["schema_version"], 1)
         self.assertIn("ffprobe", result["reason"])
         self.assertEqual(result["observations"], [])
         self.assertIsNone(result["region"])

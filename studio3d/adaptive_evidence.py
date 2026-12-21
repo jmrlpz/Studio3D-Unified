@@ -8,6 +8,7 @@ from .base import Exhausted, Missing, digest, path, read, require, root_dir, wri
 
 _VIDEO = {".mov", ".mp4"}
 _STILLS = {".png", ".jpg", ".jpeg"}
+_SCHEMA_VERSION = 1
 _MODE = "ffmpeg_cpu_rgb_impulse_basic"
 _FLOOR = 0.12
 _MIN_SCALE = 0.01
@@ -24,7 +25,8 @@ def _available(profile, key):
 
 
 def _result(status, reason, **details):
-    return {"status": status, "observations": [], "artifacts": {}, "region": None,
+    return {"schema_version": _SCHEMA_VERSION,
+            "status": status, "observations": [], "artifacts": {}, "region": None,
             "reason": reason, **details}
 
 
@@ -333,7 +335,7 @@ def inspect_finish_pair(control_dir: Path, candidate_dir: Path, out: Path) -> di
     start = time.perf_counter()
     out = root_dir(out)
     require(out.is_dir() and not any(out.iterdir()), "Finish evidence out must already be empty.")
-    failure = {"views": {}, "artifacts": {}, "visual_verdict": "unjudged"}
+    failure = {"schema_version": _SCHEMA_VERSION, "views": {}, "artifacts": {}, "visual_verdict": "unjudged"}
     try:
         control_dir, candidate_dir = root_dir(control_dir), root_dir(candidate_dir)
         require(control_dir != candidate_dir, "Use two distinct derivative stages.")
@@ -376,6 +378,7 @@ def inspect_finish_pair(control_dir: Path, candidate_dir: Path, out: Path) -> di
     except (OSError, ImportError) as exc:
         return {"status": "inconclusive", "reason": str(exc), **failure}
     result = {
+        "schema_version": _SCHEMA_VERSION,
         "status": "measured", "reason": "Matching native controls and frozen target crops; display metrics are advisory only.",
         "views": views, "bindings": bindings, "visual_verdict": "unjudged",
         "basis": "RGB8 code values; weighted display luma, not linear radiance. Frame crops are documented native 256x192 pixel coordinates, top-left origin and half-open.",

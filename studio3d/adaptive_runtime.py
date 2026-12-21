@@ -1,6 +1,7 @@
 """Opt-in preview adapter. CPU diagnostics are never reported as rendered frames."""
 import base64
 import io
+import hashlib
 import itertools
 import math
 import os
@@ -79,23 +80,23 @@ def _schematic(doc, out):
     atomic(out / "schematic.png", data.getvalue())
 
 
+def _decode_frame(row):
+    if row["sampled_colors_lower_bound"] < 4 or not row["png"].startswith("data:image/png;base64,"):
+        raise ValueError("Insufficient renderer readback")
+    buffer = base64.b64decode(row["png"].split(",", 1)[1], validate=True)
+    with Image.open(io.BytesIO(buffer), formats=["PNG"]) as image:
+        if image.size != (256, 192):
+            raise ValueError("Mismatched preview image dimensions")
+        image.verify()
+    with Image.open(io.BytesIO(buffer), formats=["PNG"]) as image:
+        if image.convert("RGB").getcolors(maxcolors=3) is not None:
+            raise ValueError("Blank preview image")
+    return buffer
+
+
 def _frames(browser):
     """Both views need renderer readback and independent PNG sanity checks."""
-    result = {}
-    for view in ("hero", "alternate"):
-        row = browser["frames"][view]
-        if row["sampled_colors_lower_bound"] < 4 or not row["png"].startswith("data:image/png;base64,"):
-            raise ValueError("Insufficient renderer readback")
-        buffer = base64.b64decode(row["png"].split(",", 1)[1], validate=True)
-        with Image.open(io.BytesIO(buffer), formats=["PNG"]) as image:
-            if image.size != (256, 192):
-                raise ValueError("Mismatched preview image dimensions")
-            image.verify()
-        with Image.open(io.BytesIO(buffer), formats=["PNG"]) as image:
-            if image.convert("RGB").getcolors(maxcolors=3) is not None:
-                raise ValueError("Blank preview image")
-        result[view] = buffer
-    return result
+    return {view: _decode_frame(browser["frames"][view]) for view in ("hero", "alternate")}
 
 
 def preview(scene_path: Path, out: Path, engine: str = "auto") -> dict:
@@ -157,3 +158,75 @@ def compare_glb_replacement(baseline_glb: Path, candidate_glb: Path, out: Path) 
             pass
     write(out / "receipt.json", result)
     return result | {"artifacts": {"receipt": "receipt.json"}}
+
+
+def _matched_glb_frames(browser):
+    names = ("baseline", "swapped", "fresh")
+    images = {}
+    raw = {}
+    for key in names:
+        row = browser["frames"][key]
+        data = _decode_frame(row)
+        with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
+            rgba = image.convert("RGBA").transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes()
+        if hashlib.sha256(rgba).hexdigest() != row["rgba_bottom_up_sha256"]:
+            raise ValueError("PNG decoded bytes do not match framebuffer readback")
+        images[key], raw[key] = data, rgba
+    for a, b in (("baseline", "swapped"), ("swapped", "fresh")):
+        count = sum(raw[a][i:i+4] != raw[b][i:i+4] for i in range(0, len(raw[a]), 4))
+        if count != browser[f"{a}_to_{b}"]["pixels"]:
+            raise ValueError("Decoded pixel changes disagree with browser framebuffer")
+    return images
+
+
+def compare_glb_pixels(baseline_glb: Path, candidate_glb: Path, out: Path) -> dict:
+    """Test the real fixed localhost viewer on a validated static GLB pair."""
+    out = root_dir(out)
+    require(out.is_dir() and not any(out.iterdir()), "Pixel comparison output must be an existing empty directory")
+    baseline_glb, candidate_glb = root_dir(baseline_glb), root_dir(candidate_glb)
+    graph = out / "graph"
+    graph.mkdir()
+    graph_result = compare_glb_replacement(baseline_glb, candidate_glb, graph)
+    result = {
+        "status": graph_result["status"], "observed_backend": None,
+        "artifacts": {"graph": "graph/receipt.json", "receipt": "receipt.json"},
+        "reason": "Graph gate did not authorize a browser swap: " + graph_result["reason"],
+    }
+
+    if graph_result["status"] == "equivalent":
+        result.update(status="unavailable", reason="No browser framebuffer comparison completed; graph proof retained.")
+        node = shutil.which("node")
+        if node:
+            try:
+                run = subprocess.run(
+                    [node, str(ROOT / "web" / "adaptive-glb-pixels.mjs"),
+                     str(baseline_glb), str(candidate_glb),
+                     graph_result["baseline"]["sha256"], graph_result["candidate"]["sha256"]],
+                    stdin=subprocess.DEVNULL, capture_output=True, cwd=ROOT, env=_local_env(),
+                    timeout=18, encoding="utf-8", errors="replace", check=False, shell=False,
+                )
+                if not run.returncode and len(run.stdout) <= 2_000_000:
+                    probe = parse(run.stdout)
+                    browser = probe.get("result")
+                    if browser is None:
+                        result["reason"] = probe["failure"] + "; graph proof retained."
+                    else:
+                        images = _matched_glb_frames(browser)
+                        for key, data in images.items():
+                            atomic(out / (key + ".png"), data)
+                            result["artifacts"][key] = key + ".png"
+                            del browser["frames"][key]["png"]
+                        match = (browser["protected_controls_unchanged"]
+                                 and browser["baseline_to_swapped"]["pixels"] > 0
+                                 and browser["swapped_to_fresh"]["pixels"] == 0)
+                        result.update(
+                            status="equivalent" if match else "different", observed_backend="three-webgl2",
+                            reason="Swapped and independently loaded scenes matched every RGBA pixel; baseline visibly differed."
+                            if match else "Pixel comparison failed the protected-controls, positive-change or equality gate.",
+                            browser=browser,
+                        )
+            except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+                result["reason"] = "Browser test or decoded-frame verification failed; graph proof retained."
+
+    write(out / "receipt.json", result)
+    return result

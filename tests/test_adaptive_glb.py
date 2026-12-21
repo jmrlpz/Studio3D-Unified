@@ -1,13 +1,15 @@
 """Local glTF validator and real Three GLB graph transfer, no browser required."""
 import hashlib
 import json
+import os
 import shutil
 import struct
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from studio3d.adaptive_runtime import ROOT, compare_glb_replacement
+from studio3d.adaptive_runtime import ROOT, compare_glb_pixels, compare_glb_replacement
 
 
 def synthetic_glb(path, *, upright=0.019, base=0.0, lens=0.548, reorder=False, external=False):
@@ -91,3 +93,38 @@ class GlbSwapTests(unittest.TestCase):
         self.assertFalse(unchanged["target_changed"])
         external = self.compare(external=True)
         self.assertEqual(external["status"],"unavailable",external)
+
+
+    def test_pixel_path_rejects_graph_mismatch_and_retains_graph_if_browser_unavailable(self):
+        # A wrong camera must not get a browser result, even with a valid Chromium installed.
+        mismatch = Path(tempfile.mkdtemp(dir=self.root))
+        synthetic_glb(self.candidate, upright=.016, lens=.7)
+        result = compare_glb_pixels(self.base, self.candidate, mismatch)
+        self.assertEqual(result["status"], "different")
+        self.assertIsNone(result["observed_backend"])
+        self.assertEqual(set(result["artifacts"]), {"graph", "receipt"})
+        no_browser = Path(tempfile.mkdtemp(dir=self.root))
+        synthetic_glb(self.candidate, upright=.016)
+        with patch.dict(os.environ, {"STUDIO3D_CHROME": str(self.root / "nonexistent")}):
+            result = compare_glb_pixels(self.base, self.candidate, no_browser)
+        self.assertEqual(result["status"], "unavailable")
+        self.assertIsNone(result["observed_backend"])
+        graph = json.loads((no_browser / result["artifacts"]["graph"]).read_text())
+        self.assertEqual(graph["status"], "equivalent")
+        self.assertEqual(set(result["artifacts"]), {"graph", "receipt"})
+
+    def test_actual_matched_browser_pair_when_provisioned(self):
+        a, b = os.getenv("STUDIO3D_TEST_BASE_GLB"), os.getenv("STUDIO3D_TEST_CANDIDATE_GLB")
+        if not (a and b and os.getenv("STUDIO3D_CHROME")):
+            self.skipTest("requires explicit local Chromium and validated native fixture paths")
+        out = Path(tempfile.mkdtemp(dir=self.root))
+        a, b = Path(a), Path(b)
+        source_before = [hashlib.sha256(p.read_bytes()).digest() for p in (a,b)]
+        result = compare_glb_pixels(a,b,out)
+        self.assertEqual(result["status"], "equivalent",result)
+        self.assertEqual(result["observed_backend"], "three-webgl2")
+        self.assertTrue(result["browser"]["protected_controls_unchanged"])
+        self.assertGreater(result["browser"]["baseline_to_swapped"]["pixels"], 0)
+        self.assertEqual(result["browser"]["swapped_to_fresh"]["pixels"], 0)
+        self.assertEqual(result["browser"]["transport"], "served localhost (fixed routes)")
+        self.assertEqual(source_before,[hashlib.sha256(p.read_bytes()).digest() for p in (a,b)])

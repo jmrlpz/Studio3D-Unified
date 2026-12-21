@@ -1,0 +1,68 @@
+{
+  "schema": "studio3d.surface-chart.v1",
+  "size_m": [
+    0.84,
+    0.34
+  ],
+  "resolution": 512,
+  "seed": 931,
+  "base": {
+    "base_color_srgb": [
+      0.47,
+      0.45,
+      0.395
+    ],
+    "roughness": 0.8,
+    "metalness": 0
+  },
+  "zones": [
+    {
+      "cause": "damp under a joint cap, squeezed by gravity",
+      "center_m": [
+        0.26,
+        0.278
+      ],
+      "radii_m": [
+        0.15,
+        0.022
+      ],
+      "angle_deg": 79,
+      "feather": 0.85,
+      "breakup": 0.64,
+      "material": {
+        "base_color_srgb": [
+          0.2,
+          0.235,
+          0.205
+        ],
+        "roughness": 0.41,
+        "metalness": 0,
+        "relief_mm": 0
+      }
+    },
+    {
+      "cause": "shallow mineral film near the lower mortar edge",
+      "center_m": [
+        0.56,
+        0.07
+      ],
+      "radii_m": [
+        0.23,
+        0.09
+      ],
+      "angle_deg": 7,
+      "feather": 0.83,
+      "breakup": 0.54,
+      "material": {
+        "base_color_srgb": [
+          0.37,
+          0.33,
+          0.23
+        ],
+        "roughness": 0.89,
+        "metalness": 0,
+        "relief_mm": 0.12
+      }
+    }
+  ]
+}

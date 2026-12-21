@@ -18,3 +18,4 @@ jobs:
       - run: python -B -m unittest discover -s tests -p test_mcp.py
       - run: python -B -m unittest discover -s tests -p test_native_first.py
       - run: python -B -m unittest discover -s tests -p test_quality_light_edit.py
+      - run: python -B -m unittest discover -s tests -p test_surface_chart.py

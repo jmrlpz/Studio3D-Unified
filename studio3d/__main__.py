@@ -9,7 +9,7 @@ def flags():
     ap=argparse.ArgumentParser(prog='studio3d',description=__doc__)
     ap.add_argument('--version', action='version', version='Studio3D '+VERSION)
     command=ap.add_subparsers(dest='cmd',required=True)
-    helptext=dict(assembly='Build and verify a bounded editable recessed assembly',adaptive='Plan and verify a small adaptive production workflow',identity='Report runtime identity, source digest and integrations',tech='Discover, validate, run or verify local technical operators',fit='Calibrate a selected mesh and material from registered turntable plates',assist='Plan with the shared skill registry. Pass route options after assist.',doctor='Probe tools, host and optional loopback model',init='Compile a brief and lock inputs',
+    helptext=dict(surface='Author metric, localized PBR finish for a planar UV chart',assembly='Build and verify a bounded editable recessed assembly',adaptive='Plan and verify a small adaptive production workflow',identity='Report runtime identity, source digest and integrations',tech='Discover, validate, run or verify local technical operators',fit='Calibrate a selected mesh and material from registered turntable plates',assist='Plan with the shared skill registry. Pass route options after assist.',doctor='Probe tools, host and optional loopback model',init='Compile a brief and lock inputs',
         inspect='Read acceptance state and history',plan='Read the task graph',next='Issue a single-use packet',
         submit='Validate a response file',run='Execute selected worker mode',render='Build a fresh candidate',
         evaluate='Verify evidence and recompute mandatory gates',compare='Create matched sheets and amplified differences',
@@ -35,6 +35,10 @@ def flags():
         p=command.add_parser(name,description=help_,help=help_)
         p.add_argument('--json',action='store_true',help='compact machine-readable result')
         p.add_argument('--dry-run',action='store_true',help='describe invocation without writes or network')
+        if name=='surface':
+            p.add_argument('--spec', type=Path, required=True)
+            p.add_argument('--out', type=Path, required=True)
+            continue
         if name=='assembly':
             source=p.add_mutually_exclusive_group(required=True)
             source.add_argument('--brief', type=Path, help='bounded recessed-plate text brief')
@@ -201,6 +205,9 @@ def demo(root):
     finally:p.close()
 
 def execute(a):
+    if a.cmd=='surface':
+        from .surface_chart import run
+        return run(a.spec, a.out, dry_run=a.dry_run)
     k=a.cmd
     if k=='assembly':
         from .assembly import execute as assembly_execute
@@ -380,7 +387,7 @@ def main():
         from .mcp import listen
         return listen()
     try:
-        if a.dry_run or getattr(a,'reuse',False) or a.cmd in ('identity','tech','play','search','schemas','calculate','inspect','plan'):
+        if a.dry_run or getattr(a,'reuse',False) or a.cmd in ('surface','identity','tech','play','search','schemas','calculate','inspect','plan'):
             lane=contextlib.nullcontext()
         elif a.cmd=='recover' and a.measure:
             from .measure_resources import measurement_lane

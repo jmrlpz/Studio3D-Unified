@@ -1,0 +1,92 @@
+{
+  "schema": "studio3d.surface-chart.v1",
+  "size_m": [
+    0.32,
+    0.14
+  ],
+  "resolution": 512,
+  "seed": 83,
+  "base": {
+    "base_color_srgb": [
+      0.24,
+      0.34,
+      0.29
+    ],
+    "roughness": 0.61,
+    "metalness": 0
+  },
+  "zones": [
+    {
+      "cause": "grip-polished paint on the service cover",
+      "center_m": [
+        0.145,
+        0.097
+      ],
+      "radii_m": [
+        0.102,
+        0.022
+      ],
+      "angle_deg": -9,
+      "feather": 0.77,
+      "breakup": 0.42,
+      "material": {
+        "base_color_srgb": [
+          0.15,
+          0.235,
+          0.19
+        ],
+        "roughness": 0.24,
+        "metalness": 0,
+        "relief_mm": -0.035
+      }
+    },
+    {
+      "cause": "small tool strike exposing the brushed substrate",
+      "center_m": [
+        0.048,
+        0.125
+      ],
+      "radii_m": [
+        0.021,
+        0.005
+      ],
+      "angle_deg": 18,
+      "feather": 0.37,
+      "breakup": 0.5,
+      "material": {
+        "base_color_srgb": [
+          0.42,
+          0.43,
+          0.4
+        ],
+        "roughness": 0.32,
+        "metalness": 1,
+        "relief_mm": -0.16
+      }
+    },
+    {
+      "cause": "seated rubber foot transfers dark deposit",
+      "center_m": [
+        0.275,
+        0.032
+      ],
+      "radii_m": [
+        0.041,
+        0.017
+      ],
+      "angle_deg": 8,
+      "feather": 0.81,
+      "breakup": 0.48,
+      "material": {
+        "base_color_srgb": [
+          0.09,
+          0.1,
+          0.08
+        ],
+        "roughness": 0.81,
+        "metalness": 0,
+        "relief_mm": 0.07
+      }
+    }
+  ]
+}

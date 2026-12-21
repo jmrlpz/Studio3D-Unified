@@ -30,3 +30,7 @@ Run from a provisioned Studio3D source directory. Choose a fresh output folder o
 Raised approach joint. Inspect arch/comparison and candidates under arch. Roll back with studio3d rollback --project PATH --to best. Static AABB traversal cannot certify arbitrary terrain.
 
 Blender 5.2 evaluated bmesh, glTF 2.0, Three r187.
+
+## Produce a formed reveal
+
+When the deficiency is a flat, layered opening, use `studio3d.formed_surround.new_blender_surround` with explicit metric cross sections. It builds one editable annular solid with independent outside and bore contours and named face roles. It does not excavate the receiving wall. See the project production-surface-authoring guide.

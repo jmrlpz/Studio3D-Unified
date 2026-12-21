@@ -14,3 +14,7 @@ For dielectric surfaces, estimate normal-incidence F0 = ((n1-n2)/(n1+n2))^2 (air
 Use micro-normal/roughness variation at physical scale. Displacement is for silhouette/contact changes; bump/normal maps for smaller details. Weathering follows water, contact, gravity, abrasion and exposure, not uniform noise. Wet layers alter roughness and optical response, not merely saturation. Glass needs thickness and correct transmission/reflection; thin-sheet approximations only when the shot supports them. For skin use calibrated subsurface radius, varied roughness and anatomically plausible textures.
 
 Render swatches under neutral HDRI, broad and grazing lights, then in scene with identical exposure. Compare highlight width, grazing behavior, silhouette, texture scale and contact. Avoid excessive bloom, specular clipping and uniform gloss. Inspect shader permutations and runtime cost; document compromises.
+
+## Author location-specific wear
+
+For a planar UV face, `studio3d surface --spec chart.json --out NEW` generates authored PBR maps with wear only where the declared grips, strikes or deposits occur. Use a matte control and one oblique held view. See the project production-surface-authoring guide.

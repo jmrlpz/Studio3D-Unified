@@ -115,7 +115,7 @@ def evaluate_access(path, body, scoop, feature, src):
     extent=path['pad']['size_m']
     radius=path['pad']['xy_corner_radius_m']
     minimum=path['policy']['minimum_clearance_m']
-    cut_floor=feature['inner_floor_z_m']+.001
+    cut_floor=path['relief_limits']['min_cut_z_m']
     pad,pad_faces=_shape(extent,radius)
     guard,guard_faces=_shape(extent,radius,minimum)
     actual={k:(points,proof['id'],_tree(points,faces))
@@ -191,6 +191,8 @@ def evaluate_access(path, body, scoop, feature, src):
     return dict(schema_version=1,mode='scoop_access_probe',
        source_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),policy_id=path['policy_id'],
        plan_sha256=path['policy_sha256'],policy_sha256=path['policy_sha256'],policy=path['policy'],
+       rim_z_m=path['rim_z_m'],face_center_z_m=path['face_center_z_m'],pad=path['pad'],
+       section_preflight=path['section_preflight'],relief_limits=path['relief_limits'],
        proxy_extent_m=[path['pad']['span_across_m'],path['pad']['span_along_m'],path['pad']['height_m']],
        samples=out,first_block=first,retreat_sample_indices=path['retreat_sample_indices'],
        status='pass' if first is None else 'blocked',pass_proxy=first is None,

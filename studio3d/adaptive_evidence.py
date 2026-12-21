@@ -4,7 +4,7 @@ from pathlib import Path
 from statistics import median
 from types import SimpleNamespace
 
-from .base import Exhausted, Missing, digest, read, root_dir, write
+from .base import Exhausted, Missing, digest, path, read, require, root_dir, write
 
 _VIDEO = {".mov", ".mp4"}
 _STILLS = {".png", ".jpg", ".jpeg"}
@@ -208,3 +208,181 @@ def observe(media: Path, profile: dict | None, out: Path) -> dict:
                  "reported_count": len(events), "max_impulse": max(scores),
                  "median_impulse": centre, "mad_impulse": mad, "threshold": threshold},
     )
+
+
+# Frozen from the already-corrected public R3 positive bench fixture, before
+# inspecting candidate R4 effects. Upright crops avoid edges and the joint;
+# protected crops sample a patch of the timber to the left of the joint. These
+# are documented pixel regions, not object-ID masks. Never use them at another
+# pose, projection or size. Projected bounds independently guard that scope.
+_FINISH_SIZE = (256, 192)
+_FINISH_ROIS = {
+    "hero": {"upright": (121, 49, 129, 83), "protected_base": (92, 107, 110, 116)},
+    "alternate": {"upright": (127, 46, 135, 83), "protected_base": (91, 112, 109, 121)},
+}
+_FINISH_ANCHORS = {
+    "hero": {"upright": (118.52, 40.34, 137.44, 114.56),
+             "base": (74.76, 94.96, 182.14, 145.32)},
+    "alternate": {"upright": (117.55, 34.20, 138.43, 116.53),
+                  "base": (67.48, 97.63, 185.30, 149.90)},
+}
+_RECEIPT_FILES = ("scene.json", "workshop.blend", "readback.json", "captures.json",
+                  "bounds.json", "hero.png", "alternate.png")
+_CAPTURE_FIELDS = {
+    "camera_world_matrix", "lens_mm", "camera_clip_m", "frame", "key", "sky",
+    "projection", "sensor_mm", "sensor_fit", "sensor_shift",
+    "width", "height", "pixel_aspect", "device", "engine", "samples", "seed", "denoising",
+    "adaptive_sampling", "exposure", "color_transform", "look", "gamma",
+}
+
+
+def _finish_receipt(root: Path):
+    receipt_path = path(root, "receipt.json")
+    receipt = read(receipt_path)
+    require(receipt["schema_version"] == 1 and receipt["observed_backend"] == "blender-cycles-cpu"
+            and receipt["comparison"] is True, "Expected a native CPU matched-comparison receipt.")
+    files = {name: path(root, name) for name in _RECEIPT_FILES}
+    actual = {}
+    for name, p in files.items():
+        require(p.is_file() and 0 < p.stat().st_size <= 32*1024**2, f"Missing or oversized derivative: {name}")
+        actual[name] = digest(p)
+        require(actual[name] == receipt["hashes"][name], f"Derivative hash mismatch: {name}")
+    require(actual["scene.json"] == receipt["scene_sha256"], "Scene source digest differs from receipt.")
+    captures = read(files["captures.json"])
+    reopened = read(files["readback.json"])
+    require(captures == receipt["captures"] and reopened == receipt["native"]
+            and reopened["setup"] == "fresh-process, autoexec disabled",
+            "Native captures or fresh-process readback differ from receipt.")
+    require(set(captures) == set(_FINISH_ROIS)
+            and captures["hero"]["camera_world_matrix"] != captures["alternate"]["camera_world_matrix"],
+            "Both distinct native capture views are required.")
+    require(actual["hero.png"] != actual["alternate.png"], "Identical hero and alternate bytes are ineligible.")
+    return {"receipt": receipt, "receipt_sha256": digest(receipt_path),
+            "captures": captures, "bounds": read(files["bounds.json"]),
+            "files": files, "hashes": actual}
+
+
+def _finish_anchor(bounds, view):
+    w, h = _FINISH_SIZE
+    for label, wanted in _FINISH_ANCHORS[view].items():
+        (x0, y0, _z0), (x1, y1, _z1) = bounds[label][view]
+        actual = w*x0, h*(1-y1), w*x1, h*(1-y0)
+        require(all(abs(x-y) <= 1 for x, y in zip(actual, wanted, strict=True)),
+                "Frozen upright/base crops do not apply to this projected view.")
+
+
+def _finish_pixels(filename, rois):
+    import numpy as np
+    from PIL import Image
+
+    with Image.open(filename, formats=["PNG"]) as im:
+        require(im.size == _FINISH_SIZE and not getattr(im, "is_animated", False),
+                "Expected a single 256x192 PNG for the registered finish crops.")
+        rgb = im.convert("RGB")
+        return {target: np.asarray(rgb.crop(rect), dtype=np.uint8) for target, rect in rois.items()}
+
+
+def _finish_stats(array):
+    import numpy as np
+
+    luma = array @ np.array([.2126, .7152, .0722])
+    return {
+        "luma_code_05_50_95": [round(float(x), 4) for x in np.quantile(luma, [.05, .5, .95])],
+        "fraction_any_channel_ge_254": round(float((array >= 254).any(axis=-1).mean()), 6),
+        "fraction_any_channel_le_1": round(float((array <= 1).any(axis=-1).mean()), 6),
+        "adjacent_luma_abs_x": round(float(np.abs(np.diff(luma, axis=1)).mean()), 4),
+        "adjacent_luma_abs_y": round(float(np.abs(np.diff(luma, axis=0)).mean()), 4),
+    }
+
+
+def _finish_delta(before, after, rect):
+    import numpy as np
+
+    delta = after.astype(np.float32) - before
+    return {
+        "bbox_xyxy_px": list(rect), "px": int(before.shape[0]*before.shape[1]),
+        "control": _finish_stats(before), "candidate": _finish_stats(after),
+        "mean_abs_rgb8_code_delta": round(float(np.abs(delta).mean()), 4),
+        "fraction_any_delta_gt_2": round(float((np.abs(delta) > 2).any(axis=-1).mean()), 6),
+    }
+
+
+def _finish_board(out, arrays):
+    from PIL import Image, ImageDraw
+
+    factor = 4
+    board = Image.new("RGB", (376, 436), "#19242c")
+    pen = ImageDraw.Draw(board)
+    pen.text((132, 8), "Control", fill="white")
+    pen.text((253, 8), "Candidate", fill="white")
+    for j, view in enumerate(_FINISH_ROIS):
+        for k, target in enumerate(("upright", "protected_base")):
+            y = 27+j*205+k*155
+            pen.text((5, y+10), f"{view} {target}", fill="white")
+            for i, matched in enumerate(arrays[view]):
+                im = Image.fromarray(matched[target])
+                board.paste(im.resize((im.width*factor, im.height*factor), Image.Resampling.NEAREST),
+                            (132+i*121, y))
+    board.save(out / "paired-crops.png")
+
+
+def inspect_finish_pair(control_dir: Path, candidate_dir: Path, out: Path) -> dict:
+    """Check an archived, locked two-view native pair; report measured deltas only."""
+    import time
+
+    start = time.perf_counter()
+    out = root_dir(out)
+    require(out.is_dir() and not any(out.iterdir()), "Finish evidence out must already be empty.")
+    failure = {"views": {}, "artifacts": {}, "visual_verdict": "unjudged"}
+    try:
+        control_dir, candidate_dir = root_dir(control_dir), root_dir(candidate_dir)
+        require(control_dir != candidate_dir, "Use two distinct derivative stages.")
+        a, b = _finish_receipt(control_dir), _finish_receipt(candidate_dir)
+        ga, gb = a["receipt"], b["receipt"]
+        require(ga["scene_sha256"] == gb["scene_sha256"], "Finish changed the protected Scene.v1 input.")
+        require(ga["finish"] is None and gb["finish"]["kind"] == "brushed_metal"
+                and gb["finish"]["asset_id"] == "upright",
+                "Expected a control without finish and an upright-only brushed candidate.")
+        require(a["bounds"] == b["bounds"], "Projected geometry changed between crops.")
+        require(ga["native"]["blender_version"] == gb["native"]["blender_version"],
+                "Blender versions differ between crops.")
+        # Validate the complete capture set before reading either image.
+        for view in _FINISH_ROIS:
+            c = a["captures"][view]
+            require(_CAPTURE_FIELDS <= c.keys() and _CAPTURE_FIELDS <= b["captures"][view].keys(),
+                    f"{view} is missing locked capture controls.")
+            require(c == b["captures"][view], f"{view} camera/time/render controls changed.")
+            denoise, samples = c["denoising"], c["samples"]
+            require((c["width"], c["height"]) == _FINISH_SIZE and c["engine"] == "CYCLES"
+                    and c["device"] == "CPU" and c["color_transform"] == "AgX"
+                    and c["pixel_aspect"] == [1, 1] and c["projection"] == "PERSP"
+                    and type(denoise) is bool and type(samples) is int
+                    and samples >= (8 if denoise else 64),
+                    f"{view} does not meet the paired CPU render policy.")
+            _finish_anchor(a["bounds"], view)
+        bindings = {"scene_sha256": ga["scene_sha256"], "control_receipt_sha256": a["receipt_sha256"],
+                    "candidate_receipt_sha256": b["receipt_sha256"], "views": {}}
+        views, arrays = {}, {}
+        for view, rois in _FINISH_ROIS.items():
+            f = f"{view}.png"
+            arrays[view] = _finish_pixels(a["files"][f], rois), _finish_pixels(b["files"][f], rois)
+            bindings["views"][view] = dict(control_png_sha256=a["hashes"][f], candidate_png_sha256=b["hashes"][f])
+            for sample, filename in ((a, a["files"][f]), (b, b["files"][f])):
+                require(digest(filename) == sample["hashes"][f], "Capture bytes changed during measurement.")
+            views[view] = {target: _finish_delta(arrays[view][0][target], arrays[view][1][target], rect)
+                           for target, rect in rois.items()}
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        return {"status": "rejected", "reason": str(exc), **failure}
+    except (OSError, ImportError) as exc:
+        return {"status": "inconclusive", "reason": str(exc), **failure}
+    result = {
+        "status": "measured", "reason": "Matching native controls and frozen target crops; display metrics are advisory only.",
+        "views": views, "bindings": bindings, "visual_verdict": "unjudged",
+        "basis": "RGB8 code values; weighted display luma, not linear radiance. Frame crops are documented native 256x192 pixel coordinates, top-left origin and half-open.",
+        "scope": "No brush direction, causal material or artistic improvement proof. The protected crop can change via indirect lighting even with unchanged protected source properties.",
+        "artifacts": {"crop_board": "paired-crops.png", "report": "paired-crops.json"},
+        "seconds": time.perf_counter()-start,
+    }
+    _finish_board(out, arrays)
+    write(out / result["artifacts"]["report"], result)
+    return result

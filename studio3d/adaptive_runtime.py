@@ -14,16 +14,19 @@ from .base import ROOT, atomic, encode, parse, require, root_dir, stamp, write
 from .workshop import prepare
 
 
+def _local_env():
+    blocked = ("TOKEN", "SECRET", "PASSWORD", "_KEY", "NODE_OPTIONS", "NODE_PATH")
+    return {k: v for k, v in os.environ.items() if not any(term in k.upper() for term in blocked)}
+
+
 def _probe(doc):
     node = shutil.which("node")
     if node is None:
         return {"failure": "Node not available"}
-    blocked = ("TOKEN", "SECRET", "PASSWORD", "_KEY", "NODE_OPTIONS", "NODE_PATH")
-    env = {k: v for k, v in os.environ.items() if not any(term in k.upper() for term in blocked)}
     try:
         run = subprocess.run(
             [node, str(ROOT / "web" / "adaptive-probe.mjs")], input=encode(doc),
-            capture_output=True, cwd=ROOT, env=env, timeout=12, encoding="utf-8",
+            capture_output=True, cwd=ROOT, env=_local_env(), timeout=12, encoding="utf-8",
             errors="replace", check=False, shell=False,
         )
         if run.returncode:
@@ -131,3 +134,26 @@ def preview(scene_path: Path, out: Path, engine: str = "auto") -> dict:
     detail = "A Three.js scene graph was constructed, but no browser frame was verified." if proof["graph"] else "No Three.js frame or scene graph was verified."
     return result | {"status": "diagnostic", "artifacts": {"schematic": "schematic.png", "receipt": "receipt.json"},
                      "reason": detail + " CPU schematic only. " + (proof["reason"] or "Browser not exercised")}
+
+
+def compare_glb_replacement(baseline_glb: Path, candidate_glb: Path, out: Path) -> dict:
+    """Bounded named-object graph swap; no renderer, write-back, or acceptance."""
+    out = root_dir(out)
+    require(out.is_dir() and not any(out.iterdir()), "Replacement output must be an existing empty directory")
+    baseline_glb, candidate_glb = root_dir(baseline_glb), root_dir(candidate_glb)
+    require(baseline_glb.is_file() and candidate_glb.is_file(), "Expected two local GLB files")
+    node = shutil.which("node")
+    result = {"status": "unavailable", "reason": "Local Three.js GLB comparator unavailable"}
+    if node:
+        try:
+            run = subprocess.run(
+                [node, str(ROOT / "web" / "adaptive-glb.mjs"), str(baseline_glb), str(candidate_glb)],
+                stdin=subprocess.DEVNULL, capture_output=True, cwd=ROOT, env=_local_env(),
+                timeout=25, encoding="utf-8", errors="replace", check=False, shell=False,
+            )
+            if not run.returncode and len(run.stdout) <= 100_000:
+                result = parse(run.stdout)
+        except (OSError, subprocess.TimeoutExpired, ValueError):
+            pass
+    write(out / "receipt.json", result)
+    return result | {"artifacts": {"receipt": "receipt.json"}}

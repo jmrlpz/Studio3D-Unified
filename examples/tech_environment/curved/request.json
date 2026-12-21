@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "source_blend": "fixture.blend",
+  "terrain": "BenchGround",
+  "prototype": "OffsetFoot",
+  "collection": "SeatedInstances",
+  "settings": {
+    "seed": 93107,
+    "count": 36,
+    "attempt_budget": 1200,
+    "bounds_xy_m": [
+      -6,
+      -3,
+      6,
+      3
+    ],
+    "basal_vertices": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "max_slope_deg": 31,
+    "min_spacing_m": 0.68,
+    "max_gap_m": 0.012,
+    "scale_range": [
+      0.8,
+      1.16
+    ],
+    "exclusions_xy_m": [
+      [
+        -1.55,
+        -3,
+        -0.95,
+        3
+      ],
+      [
+        2.9,
+        0.35,
+        4.5,
+        1.6
+      ]
+    ],
+    "baseline_z_m": 0
+  }
+}

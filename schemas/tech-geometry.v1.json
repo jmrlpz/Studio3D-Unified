@@ -1,0 +1,33 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"Registered native mesh landmark correction",
+  "type":"object","additionalProperties":false,
+  "required":["schema","source","object","group","width","height","radius_m","max_move_m","tolerance_px","anchors","fit","holdout"],
+  "properties":{
+    "schema":{"const":"studio3d.local-landmarks.v1"},
+    "source":{"type":"string","minLength":1,"maxLength":250,"pattern":"^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*[\\\\:]).+\\.[bB][lL][eE][nN][dD]$"},
+    "object":{"type":"string","minLength":1,"maxLength":250},
+    "group":{"type":"string","minLength":1,"maxLength":250},
+    "width":{"type":"integer","minimum":32,"maximum":8192},
+    "height":{"type":"integer","minimum":32,"maximum":8192},
+    "radius_m":{"type":"number","exclusiveMinimum":0,"maximum":100},
+    "max_move_m":{"type":"number","exclusiveMinimum":0,"maximum":100},
+    "tolerance_px":{"type":"number","exclusiveMinimum":0,"maximum":8},
+    "anchors":{"type":"array","minItems":1,"maxItems":16,"uniqueItems":true,"items":{"type":"integer","minimum":0,"maximum":99999}},
+    "fit":{"$ref":"#/$defs/observations","minProperties":2,"maxProperties":8},
+    "holdout":{"$ref":"#/$defs/observations","minProperties":1,"maxProperties":4},
+    "joins":{"type":"array","minItems":1,"maxItems":12,"items":{"$ref":"#/$defs/join"}}
+  },
+  "$defs":{
+    "world_point":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number","minimum":-10000,"maximum":10000}},
+    "join":{"type":"object","additionalProperties":false,"required":["id","other","moving_role","start_m","end_m","engagement_m"],"properties":{
+      "id":{"type":"string","minLength":1,"maxLength":120},"other":{"type":"string","minLength":1,"maxLength":120},
+      "moving_role":{"enum":["insert","receiver"]},
+      "start_m":{"$ref":"#/$defs/world_point"},"end_m":{"$ref":"#/$defs/world_point"},
+      "engagement_m":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":-50,"maximum":50}}
+    }},
+    "observations":{"type":"object","propertyNames":{"minLength":1,"maxLength":120},"additionalProperties":{
+      "type":"array","minItems":1,"maxItems":16,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":0,"exclusiveMaximum":8192}}
+    }}
+  }
+}

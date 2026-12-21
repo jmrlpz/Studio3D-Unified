@@ -1,0 +1,4 @@
+interface:
+  display_name: "Studio3D Identity"
+  short_description: "Run identity diagnostics with Studio3D"
+  default_prompt: "Use $studio3d-identity to diagnose this 3D production task with measured evidence."

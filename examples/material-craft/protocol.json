@@ -1,0 +1,10 @@
+{
+  "case": "26 cm weathered copper condensate trap, with 21 cm pressed copper collector dish as transfer case",
+  "question": "Does causal three-layer material with real wear and wet joint masks render a more believable distribution of damage than a native general weathering graph on the same object?",
+  "A": "Native artist-style procedural control: distinct conductor and two dielectric closures, isotropic fractal coverage with no seam/wear/exposure inputs.",
+  "B": "Native + reusable Studio3D asset: separate closures and physical bump scales, structured runoff/seam/exposure/contact inputs.",
+  "controls": "One mesh set per case, camera matrices, lights, engine, samples, color management, context and plate held fixed between arms. Same author; not independent benchmark. Geometry and material mask attributes are present in both scenes.",
+  "assessment": "Compare identically framed hero, seam close and transfer; look for worn polish, rooted oxidation, controlled substrate response, and nonrepetitive meso/print-scale details. Report faults without converting QA counters into photorealism scores.",
+  "backend": "CPU previews; final matched pairs on one shared approved device if scheduled, otherwise CPU.",
+  "no_claim": "Not a claim that Unified in general surpasses unrestricted native, that B is physically calibrated, or that shader-only masks change silhouette."
+}

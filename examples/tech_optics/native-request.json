@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "focal_mm": 55.0,
+  "focal_px": 391.1111111111111,
+  "baseline": {
+    "focus_m": 2.4,
+    "f_number": 3.6
+  },
+  "tolerance_px": 0.6,
+  "training": [
+    {
+      "id": "probe-0",
+      "depth_m": 0.53,
+      "diameter_px": 13.56924691389865
+    },
+    {
+      "id": "probe-1",
+      "depth_m": 0.63,
+      "diameter_px": 9.803893573263917
+    },
+    {
+      "id": "probe-3",
+      "depth_m": 0.92,
+      "diameter_px": 3.505364493999064
+    },
+    {
+      "id": "probe-4",
+      "depth_m": 1.65,
+      "diameter_px": 2.529589387550348
+    },
+    {
+      "id": "probe-6",
+      "depth_m": 2.8,
+      "diameter_px": 5.621431210140061
+    },
+    {
+      "id": "probe-7",
+      "depth_m": 4.2,
+      "diameter_px": 7.104894650780877
+    }
+  ],
+  "held_out": [
+    {
+      "id": "probe-2",
+      "depth_m": 0.76,
+      "diameter_px": 6.465541130342092
+    },
+    {
+      "id": "probe-5",
+      "depth_m": 2.1,
+      "diameter_px": 4.101544687212632
+    },
+    {
+      "id": "probe-8",
+      "depth_m": 7.0,
+      "diameter_px": 8.426747226490292
+    }
+  ]
+}

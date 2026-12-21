@@ -1,0 +1,947 @@
+{
+  "schema_version": 1,
+  "units": "m",
+  "eye_m": [
+    3.7,
+    -11.8,
+    4.8
+  ],
+  "look_m": [
+    0,
+    0,
+    1.52
+  ],
+  "alternate_m": [
+    -8.9,
+    -9.3,
+    5
+  ],
+  "key_m": [
+    -3,
+    -4,
+    6
+  ],
+  "lens_mm": 41,
+  "sky": [
+    0.31,
+    0.43,
+    0.63
+  ],
+  "selected_1080": true,
+  "objects": [
+    {
+      "id": "plinth",
+      "shape": "cylinder",
+      "center_m": [
+        0,
+        0,
+        -0.14
+      ],
+      "size_m": [
+        4.2,
+        4.2,
+        0.28
+      ],
+      "color": [
+        0.027,
+        0.052,
+        0.085
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.02
+    },
+    {
+      "id": "stage",
+      "shape": "cylinder",
+      "center_m": [
+        0,
+        0,
+        0.06
+      ],
+      "size_m": [
+        3.96,
+        3.96,
+        0.12
+      ],
+      "color": [
+        0.04,
+        0.32,
+        0.35
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.02
+    },
+    {
+      "id": "dial",
+      "shape": "ring",
+      "center_m": [
+        0,
+        0,
+        0.13
+      ],
+      "size_m": [
+        3.52,
+        3.52,
+        0.042
+      ],
+      "color": [
+        0.95,
+        0.67,
+        0.29
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.76,
+      "glow": 0,
+      "bevel_m": 0
+    },
+    {
+      "id": "stand",
+      "shape": "cone",
+      "center_m": [
+        0,
+        0,
+        0.52
+      ],
+      "size_m": [
+        1.4,
+        1.4,
+        0.8
+      ],
+      "color": [
+        0.92,
+        0.32,
+        0.05
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.02
+    },
+    {
+      "id": "collar",
+      "shape": "cylinder",
+      "center_m": [
+        0,
+        0,
+        0.96
+      ],
+      "size_m": [
+        0.58,
+        0.58,
+        0.13
+      ],
+      "color": [
+        0.95,
+        0.67,
+        0.29
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.76,
+      "glow": 0,
+      "bevel_m": 0.02
+    },
+    {
+      "id": "core",
+      "shape": "sphere",
+      "center_m": [
+        0,
+        0,
+        2.15
+      ],
+      "size_m": [
+        0.98,
+        0.98,
+        0.98
+      ],
+      "color": [
+        0.12,
+        0.93,
+        0.93
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 1.8,
+      "bevel_m": 0.02
+    },
+    {
+      "id": "sight",
+      "shape": "ring",
+      "center_m": [
+        0,
+        0,
+        2.15
+      ],
+      "size_m": [
+        2.6,
+        2.6,
+        0.155
+      ],
+      "color": [
+        0.95,
+        0.67,
+        0.29
+      ],
+      "rotation_deg": [
+        80,
+        6,
+        -7
+      ],
+      "roughness": 0.28,
+      "metallic": 0.76,
+      "glow": 0,
+      "bevel_m": 0.02
+    },
+    {
+      "id": "equator",
+      "shape": "ring",
+      "center_m": [
+        0,
+        0,
+        2.15
+      ],
+      "size_m": [
+        2.02,
+        2.02,
+        0.125
+      ],
+      "color": [
+        0.04,
+        0.32,
+        0.35
+      ],
+      "rotation_deg": [
+        42,
+        45,
+        18
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.02
+    },
+    {
+      "id": "inner",
+      "shape": "ring",
+      "center_m": [
+        0,
+        0,
+        2.15
+      ],
+      "size_m": [
+        1.6,
+        1.6,
+        0.08
+      ],
+      "color": [
+        0.95,
+        0.67,
+        0.29
+      ],
+      "rotation_deg": [
+        93,
+        -31,
+        55
+      ],
+      "roughness": 0.28,
+      "metallic": 0.76,
+      "glow": 0,
+      "bevel_m": 0.02
+    },
+    {
+      "id": "moon",
+      "shape": "sphere",
+      "center_m": [
+        1.23,
+        0,
+        2.29
+      ],
+      "size_m": [
+        0.34,
+        0.34,
+        0.34
+      ],
+      "color": [
+        0.92,
+        0.32,
+        0.05
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.02
+    },
+    {
+      "id": "needle",
+      "shape": "cone",
+      "center_m": [
+        0,
+        0,
+        3.56
+      ],
+      "size_m": [
+        0.21,
+        0.21,
+        0.42
+      ],
+      "color": [
+        0.95,
+        0.67,
+        0.29
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.76,
+      "glow": 0,
+      "bevel_m": 0.004
+    },
+    {
+      "id": "tick_0",
+      "shape": "box",
+      "center_m": [
+        1.45,
+        0,
+        0.145
+      ],
+      "size_m": [
+        0.3,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.95,
+        0.67,
+        0.29
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "roughness": 0.28,
+      "metallic": 0.76,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_1",
+      "shape": "box",
+      "center_m": [
+        1.3790319486279725,
+        0.44807464184367374,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        18
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_2",
+      "shape": "box",
+      "center_m": [
+        1.1730746418436737,
+        0.852288615824086,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        36
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_3",
+      "shape": "box",
+      "center_m": [
+        0.852288615824086,
+        1.1730746418436737,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        54
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_4",
+      "shape": "box",
+      "center_m": [
+        0.4480746418436738,
+        1.3790319486279725,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        72
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_5",
+      "shape": "box",
+      "center_m": [
+        8.878689293818311e-17,
+        1.45,
+        0.145
+      ],
+      "size_m": [
+        0.3,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.95,
+        0.67,
+        0.29
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        90
+      ],
+      "roughness": 0.28,
+      "metallic": 0.76,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_6",
+      "shape": "box",
+      "center_m": [
+        -0.4480746418436736,
+        1.3790319486279727,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        108
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_7",
+      "shape": "box",
+      "center_m": [
+        -0.8522886158240859,
+        1.1730746418436737,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        126
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_8",
+      "shape": "box",
+      "center_m": [
+        -1.1730746418436737,
+        0.8522886158240862,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        144
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_9",
+      "shape": "box",
+      "center_m": [
+        -1.3790319486279725,
+        0.44807464184367385,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        162
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_10",
+      "shape": "box",
+      "center_m": [
+        -1.45,
+        1.7757378587636622e-16,
+        0.145
+      ],
+      "size_m": [
+        0.3,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.95,
+        0.67,
+        0.29
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        180
+      ],
+      "roughness": 0.28,
+      "metallic": 0.76,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_11",
+      "shape": "box",
+      "center_m": [
+        -1.379031948627973,
+        -0.44807464184367296,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        198
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_12",
+      "shape": "box",
+      "center_m": [
+        -1.173074641843674,
+        -0.8522886158240859,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        216
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_13",
+      "shape": "box",
+      "center_m": [
+        -0.8522886158240862,
+        -1.1730746418436737,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        234
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_14",
+      "shape": "box",
+      "center_m": [
+        -0.44807464184367396,
+        -1.3790319486279725,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        252
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_15",
+      "shape": "box",
+      "center_m": [
+        -2.663606788145493e-16,
+        -1.45,
+        0.145
+      ],
+      "size_m": [
+        0.3,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.95,
+        0.67,
+        0.29
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        270
+      ],
+      "roughness": 0.28,
+      "metallic": 0.76,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_16",
+      "shape": "box",
+      "center_m": [
+        0.44807464184367346,
+        -1.3790319486279727,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        288
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_17",
+      "shape": "box",
+      "center_m": [
+        0.8522886158240857,
+        -1.173074641843674,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        306
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_18",
+      "shape": "box",
+      "center_m": [
+        1.1730746418436737,
+        -0.8522886158240863,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        324
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "tick_19",
+      "shape": "box",
+      "center_m": [
+        1.3790319486279725,
+        -0.448074641843674,
+        0.145
+      ],
+      "size_m": [
+        0.14,
+        0.06,
+        0.05
+      ],
+      "color": [
+        0.7,
+        0.79,
+        0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        342
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.008
+    },
+    {
+      "id": "ground",
+      "shape": "box",
+      "center_m": [
+        0,
+        0,
+        -0.5
+      ],
+      "size_m": [
+        100,
+        100,
+        0.44
+      ],
+      "color": [
+        0.027,
+        0.052,
+        0.085
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "roughness": 0.46,
+      "metallic": 0.17,
+      "glow": 0,
+      "bevel_m": 0.02
+    }
+  ],
+  "protect": [
+    "core",
+    "sight",
+    "plinth",
+    "needle"
+  ],
+  "contacts": [
+    {
+      "above": "stage",
+      "below": "plinth",
+      "tolerance_m": 0.001
+    },
+    {
+      "above": "stand",
+      "below": "stage",
+      "tolerance_m": 0.001
+    }
+  ]
+}

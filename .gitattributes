@@ -1,0 +1,10 @@
+* -text
+
+# Preserve binary assets and historical receipt bytes.
+*.blend binary
+*.whl binary
+*.tgz binary
+*.zip binary
+*.mp4 binary
+*.png binary
+*.jpg binary

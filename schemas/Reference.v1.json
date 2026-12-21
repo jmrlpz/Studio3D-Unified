@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,70}$"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "projection": {
+      "enum": [
+        "perspective",
+        "orthographic",
+        "unknown"
+      ]
+    },
+    "registration": {
+      "enum": [
+        "locked",
+        "ambiguous"
+      ]
+    },
+    "units": {
+      "enum": [
+        "m",
+        "px"
+      ]
+    },
+    "protected": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      },
+      "minItems": 0
+    },
+    "landmarks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "unseen": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "path",
+    "sha256",
+    "projection",
+    "registration",
+    "units",
+    "protected",
+    "landmarks",
+    "unseen"
+  ],
+  "additionalProperties": false
+}

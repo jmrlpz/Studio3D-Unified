@@ -1,0 +1,21 @@
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+*.egg-info/
+*.blend1
+projects/
+.build/
+.npm-cache/
+.work/
+*.log
+!audit/**/*.log
+
+# Local runtime receipts and private host settings
+runtime-manifest.json
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key

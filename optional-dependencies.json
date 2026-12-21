@@ -1,0 +1,22 @@
+{
+  "base": "requirements.lock",
+  "web": "package-lock.json",
+  "media": {
+    "python": "3.15.2",
+    "numpy": "2.5.5",
+    "opencv": "5.1.0",
+    "Pillow": "13.0.0",
+    "ffmpeg": "9.0",
+    "installed_by_setup": false
+  },
+  "relative_depth": {
+    "optional": true,
+    "variant": "Depth Anything V2 Small ONNX",
+    "license": "Apache-2.0 per model card",
+    "sha256": "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c",
+    "source": "audit/prior/EXPERIMENTS.md",
+    "onnxruntime": "1.31.0",
+    "bundled": false
+  },
+  "required_llm": null
+}

@@ -1,0 +1,67 @@
+{
+  "fps": 24,
+  "duration_seconds": 8,
+  "sensor_mm": 36,
+  "knots": [
+    {
+      "id": "seaward",
+      "seconds": 0,
+      "eye": [
+        -2.8,
+        -11.7,
+        2.3
+      ],
+      "aim": [
+        0,
+        0.8,
+        2.65
+      ],
+      "lens_mm": 35
+    },
+    {
+      "id": "threshold",
+      "seconds": 2.7,
+      "eye": [
+        -1,
+        -6.4,
+        2
+      ],
+      "aim": [
+        0.1,
+        1,
+        2.65
+      ],
+      "lens_mm": 36
+    },
+    {
+      "id": "shoulder",
+      "seconds": 4.9,
+      "eye": [
+        3.6,
+        -7.8,
+        2.55
+      ],
+      "aim": [
+        0,
+        -0.1,
+        2.3
+      ],
+      "lens_mm": 38
+    },
+    {
+      "id": "shore",
+      "seconds": 6.45,
+      "eye": [
+        1.2,
+        -11,
+        2.18
+      ],
+      "aim": [
+        0.45,
+        0.4,
+        2.3
+      ],
+      "lens_mm": 35
+    }
+  ]
+}

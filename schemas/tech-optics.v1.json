@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Registered circular depth-of-field probe request v1",
+  "description": "Known axial depths (m), equivalent disk diameters (px) and intrinsics. Use independent, distinct training and held-out probe depths.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "focal_mm", "focal_px", "baseline", "tolerance_px", "training", "held_out"],
+  "properties": {
+    "version": {"const": 1, "type": "integer"},
+    "focal_mm": {"type": "number", "minimum": 1, "maximum": 2000},
+    "focal_px": {"type": "number", "minimum": 1, "maximum": 2000000},
+    "tolerance_px": {"type": "number", "minimum": 0.01, "maximum": 16},
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["focus_m", "f_number"],
+      "properties": {
+        "focus_m": {"type": "number", "minimum": 0.01, "maximum": 10000},
+        "f_number": {"type": "number", "minimum": 0.25, "maximum": 128}
+      }
+    },
+    "training": {"type": "array", "minItems": 4, "maxItems": 64, "items": {"$ref": "#/$defs/probe"}},
+    "held_out": {"type": "array", "minItems": 2, "maxItems": 64, "items": {"$ref": "#/$defs/probe"}}
+  },
+  "$defs": {
+    "probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "depth_m", "diameter_px"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S"},
+        "depth_m": {"type": "number", "minimum": 0.01, "maximum": 10000},
+        "diameter_px": {"type": "number", "minimum": 0, "maximum": 16384}
+      }
+    }
+  }
+}

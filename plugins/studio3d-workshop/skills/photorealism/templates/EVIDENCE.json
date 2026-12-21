@@ -1,0 +1,32 @@
+{
+  "baseline_commit": "",
+  "candidate_commit": "",
+  "comparison_settings": "",
+  "views": [
+    {
+      "id": "hero",
+      "baseline": "",
+      "revised": ""
+    }
+  ],
+  "criteria": [
+    {
+      "id": "material-realism",
+      "status": "blocked",
+      "reviewer": "",
+      "notes": ""
+    }
+  ],
+  "protected_checks": [
+    {
+      "id": "existing-playback",
+      "status": "blocked",
+      "evidence": ""
+    }
+  ],
+  "performance": {
+    "required": true,
+    "report": "",
+    "status": "blocked"
+  }
+}

@@ -1,0 +1,409 @@
+{
+  "asset-acquisition": {
+    "terms": [
+      "license",
+      "asset",
+      "import",
+      "gltf"
+    ],
+    "command": "asset-audit",
+    "input": "manifest + local assets",
+    "result": "hashes and missing metadata",
+    "fallback": "mark rights unresolved",
+    "entry": "pdev.py"
+  },
+  "character-realism": {
+    "terms": [
+      "anatomy",
+      "character",
+      "face",
+      "skin"
+    ],
+    "command": "inspect",
+    "input": "matched views + paired landmarks",
+    "result": "feature residuals",
+    "fallback": "review anatomy manually",
+    "entry": "pdev.py"
+  },
+  "cinematic-direction": {
+    "terms": [
+      "lens",
+      "camera",
+      "movement",
+      "cinema"
+    ],
+    "command": "clip",
+    "input": "FFmpeg and short clip",
+    "result": "motion timeline",
+    "fallback": "check focal length and adjacent frames",
+    "entry": "pdev.py"
+  },
+  "engine-integration": {
+    "terms": [
+      "engine",
+      "blender",
+      "three.js",
+      "godot"
+    ],
+    "command": "route",
+    "input": "--probe and optional --blender",
+    "result": "usable local paths",
+    "fallback": "use current engine natively",
+    "entry": "pdev.py"
+  },
+  "environment-design": {
+    "terms": [
+      "environment",
+      "terrain",
+      "landscape",
+      "architecture",
+      "vegetation"
+    ],
+    "command": "native audit",
+    "input": "trusted scene in metres",
+    "result": "bounds and support",
+    "fallback": "measure footprints and sightlines",
+    "entry": "pdev.py"
+  },
+  "gpu-optimization": {
+    "terms": [
+      "budget",
+      "gpu",
+      "performance",
+      "fps"
+    ],
+    "command": "profile",
+    "input": "device CSV frame_ms",
+    "result": "p95 and misses",
+    "fallback": "capture measured frame times",
+    "entry": "pdev.py"
+  },
+  "lighting-engineering": {
+    "terms": [
+      "light",
+      "exposure",
+      "shadow",
+      "contrast"
+    ],
+    "command": "native cycle",
+    "input": "scene and one exposure target",
+    "result": "controlled exposure sweep",
+    "fallback": "lock display transform and bracket manually",
+    "entry": "pdev.py"
+  },
+  "material-engineering": {
+    "terms": [
+      "surface",
+      "skin",
+      "wood",
+      "material",
+      "roughness",
+      "metal",
+      "glass"
+    ],
+    "command": "native swatch",
+    "input": "Blender + material spec",
+    "result": "editable shader variants",
+    "fallback": "compare grazing highlights under two lights",
+    "entry": "pdev.py"
+  },
+  "photorealism": {
+    "terms": [
+      "realism",
+      "3d",
+      "scene",
+      "edit"
+    ],
+    "command": "route",
+    "input": "goal and optional capabilities",
+    "result": "next operations",
+    "fallback": "keep original renderer",
+    "entry": "pdev.py"
+  },
+  "physical-simulation": {
+    "terms": [
+      "contact",
+      "rigid",
+      "soft body",
+      "physics",
+      "collision"
+    ],
+    "command": "native audit",
+    "input": "named mesh and support",
+    "result": "mesh and contact diagnostics. Use studio.simulate for native dynamics.",
+    "fallback": "check evaluated motion in steps",
+    "entry": "pdev.py"
+  },
+  "prompt-efficiency": {
+    "terms": [
+      "context",
+      "brief",
+      "plan"
+    ],
+    "command": "init --lean",
+    "input": "existing project",
+    "result": "two-file task record",
+    "fallback": "use a short task contract",
+    "entry": "pdev.py"
+  },
+  "release-engineering": {
+    "terms": [
+      "export",
+      "release",
+      "package"
+    ],
+    "command": "package",
+    "input": "explicit relative allowlist",
+    "result": "verified ZIP",
+    "fallback": "exclude unlicensed inputs",
+    "entry": "pdev.py"
+  },
+  "temporal-stability": {
+    "terms": [
+      "motion",
+      "video",
+      "animation",
+      "flicker"
+    ],
+    "command": "clip",
+    "input": "FFmpeg, OpenCV and video",
+    "result": "shot/track evidence",
+    "fallback": "inspect adjacent frame strips",
+    "entry": "pdev.py",
+    "evidence": "audit/motion/report.json"
+  },
+  "visual-validation": {
+    "terms": [
+      "reference",
+      "inspect",
+      "review",
+      "compare"
+    ],
+    "command": "assess",
+    "input": "hashed records, actual renders and reviewer",
+    "result": "separate axis states",
+    "fallback": "keep unsupported axes unverified",
+    "entry": "pdev.py"
+  },
+  "volumetric-rendering": {
+    "terms": [
+      "volumetric",
+      "cloud",
+      "fog",
+      "atmosphere"
+    ],
+    "command": "inspect",
+    "input": "matched clear and hazy views",
+    "result": "luminance and contrast",
+    "fallback": "check extinction against depth",
+    "entry": "pdev.py"
+  },
+  "universal-prompting": {
+    "terms": [
+      "prompt",
+      "text-only"
+    ],
+    "command": "manual",
+    "input": "brief or visible reference",
+    "result": "shot contract and critique",
+    "fallback": "state unknown scale and missing views",
+    "entry": "pdev.py"
+  },
+  "studio3d-construction": {
+    "terms": [
+      "landing",
+      "architecture",
+      "landing",
+      "gap",
+      "seam",
+      "floor",
+      "topology",
+      "curved",
+      "mesh",
+      "winding"
+    ],
+    "entry": "studio3d",
+    "command": "native",
+    "input": "native blend, named meshes",
+    "result": "mesh integrity and contact report",
+    "fallback": "measure local coordinates before touching geometry"
+  },
+  "studio3d-cinema": {
+    "terms": [
+      "pose",
+      "calibration",
+      "projection",
+      "pinhole",
+      "intrinsics",
+      "camera",
+      "landmark"
+    ],
+    "entry": "pdev.py",
+    "command": "pose",
+    "input": "known focal length, 3D and 2D correspondences in metres and pixels",
+    "result": "camera.json for native align or withheld error",
+    "fallback": "check lens, units, camera shift, distortion and keypoints",
+    "evidence": "audit/aligned/report.json"
+  },
+  "studio3d-effects": {
+    "terms": [
+      "haze",
+      "smoke",
+      "weather",
+      "atmosphere"
+    ],
+    "entry": "pdev.py",
+    "command": "native audit",
+    "input": "trusted scene",
+    "result": "scene geometry inventory",
+    "fallback": "inspect scattering density and depth"
+  },
+  "studio3d-handoff": {
+    "terms": [
+      "delivery",
+      "package",
+      "archive",
+      "rollback",
+      "handoff"
+    ],
+    "entry": "studio3d",
+    "command": "package",
+    "input": "accepted project",
+    "result": "validated project files",
+    "fallback": "retain editable source and verify hashes"
+  },
+  "studio3d-identity": {
+    "recovery": {
+      "terms": ["stereo","disparity","reconstruction","occlusion","tracking","cutout","fiducials","photometric","multiview"],
+      "entry": "py -3.13 -B -m studio3d",
+      "command": "recover",
+      "input": "--input SOURCE --out NEW --dry-run",
+      "result": "Inspect the acquisition guide. Remove --dry-run for actual execution. Check report.json and reopen any study.blend.",
+      "fallback": "Use docs/RECOVER.md for a measured pair, light stack or normalized anchors. Leave unseen surfaces open. Use native modeling if evidence is absent."
+    },
+    "photo": {
+      "terms": ["vase", "vessel", "pottery", "urn", "lathe"],
+      "entry": "studio3d",
+      "command": "trace",
+      "input": "--image FRONT --height-m METRES --out NEW [--side RIGHT] [--measure]",
+      "result": "Opaque photos of centered upright open vessels on plain backgrounds only. Inspect uncertain rows and editable study. Circular depth inferred without side.",
+      "fallback": "Use native modeling for handles, lids, clutter or oblique shots."
+    },
+    "terms": [
+      "silhouette",
+      "profile",
+      "shape",
+      "sculpt",
+      "turntable",
+      "fit",
+      "landmark",
+      "mesh",
+      "organic"
+    ],
+    "entry": "studio3d",
+    "command": "fit",
+    "input": "registered transparent reference views, trusted static mesh, Fit.v1 JSON",
+    "result": "shape key, copied shader, protected views and resumable decision log",
+    "fallback": "use register to check masks and landmarks or edit manually",
+    "evidence": "audit/vessel/run/report.json"
+  },
+  "studio3d-illumination": {
+    "terms": [
+      "relight",
+      "shadow",
+      "light",
+      "lighting",
+      "exposure"
+    ],
+    "entry": "studio3d",
+    "command": "relight",
+    "input": "registered target and native lights",
+    "result": "bounded candidate comparison",
+    "fallback": "lock exposure and inspect contact",
+    "evidence": "audit/light-results.json"
+  },
+  "studio3d-impact": {
+    "terms": [
+      "gravity",
+      "collision",
+      "impact",
+      "physics",
+      "ccd"
+    ],
+    "entry": "studio3d",
+    "command": "benchmark",
+    "input": "--suite physics --out FOLDER",
+    "result": "fixed step and tunneling checks",
+    "fallback": "log timestep and collider size"
+  },
+  "studio3d-interaction": {
+    "terms": [
+      "traversal",
+      "browser",
+      "interaction",
+      "gameplay",
+      "controls"
+    ],
+    "entry": "studio3d",
+    "command": "play",
+    "input": "accepted browser project",
+    "result": "interactive GLB on loopback",
+    "fallback": "test movement and collision in engine"
+  },
+  "studio3d-movement": {
+    "continuity": {
+      "terms": ["flicker", "flashes", "flickering", "popping", "strobe"],
+      "entry": "studio3d",
+      "command": "continuity",
+      "input": "--clip short.mp4 --out NEW",
+      "result": "Peak time and 8x8 cell, sampled board and per-frame report",
+      "fallback": "Use --basic without OpenCV. Supply 3..240 frames and FFmpeg."
+    },
+    "terms": [
+      "trajectory",
+      "motion",
+      "animation",
+      "timing"
+    ],
+    "entry": "pdev.py",
+    "command": "clip",
+    "input": "short video and frame budget",
+    "result": "tracked features and cuts",
+    "fallback": "compare consecutive frames"
+  },
+  "studio3d-performance": {
+    "terms": [
+      "latency",
+      "frame",
+      "profiler",
+      "gpu"
+    ],
+    "entry": "pdev.py",
+    "command": "profile",
+    "input": "frame time CSV",
+    "result": "percentiles and budget",
+    "fallback": "time a repeatable path"
+  },
+  "studio3d-surfaces": {
+    "finish": {
+      "terms": ["glint", "glints", "metal", "metallic", "brass", "chrome", "glare", "glossy", "reflections", "highlights", "shiny", "specular", "reflective", "plastic"],
+      "entry": "studio3d",
+      "command": "finish",
+      "input": "--request Finish.v1.json --out NEW. Numbered PNGs with alpha or masks. Add a trusted Cycles scene and held views to edit.",
+      "result": "JSON observations, local errors, trial images and verified selection or original on rejection",
+      "fallback": "Omit source and hold for diagnosis. Check registration and bracket exposure. See docs/FINISH.md."
+    },
+    "terms": [
+      "swatches",
+      "roughness",
+      "reflectance",
+      "texture",
+      "wood"
+    ],
+    "entry": "pdev.py",
+    "command": "native swatch",
+    "input": "surface spec, broad and grazing views",
+    "result": "rendered material comparisons",
+    "fallback": "inspect highlight width under matched lights"
+  }
+}

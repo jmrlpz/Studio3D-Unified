@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "units": {
+      "const": "m"
+    },
+    "eye_m": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": -150,
+        "maximum": 150
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "look_m": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": -100,
+        "maximum": 100
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "alternate_m": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": -150,
+        "maximum": 150
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "key_m": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": -100,
+        "maximum": 100
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "lens_mm": {
+      "type": "number",
+      "minimum": 18,
+      "maximum": 120
+    },
+    "sky": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "selected_1080": {
+      "type": "boolean"
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,40}$"
+          },
+          "shape": {
+            "enum": [
+              "box",
+              "sphere",
+              "cylinder",
+              "cone",
+              "ring"
+            ]
+          },
+          "center_m": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -100,
+              "maximum": 100
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "size_m": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 100
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "rotation_deg": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "bevel_m": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "color": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "roughness": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 1
+          },
+          "metallic": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "glow": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 8
+          }
+        },
+        "required": [
+          "id",
+          "shape",
+          "center_m",
+          "size_m",
+          "rotation_deg",
+          "bevel_m",
+          "color",
+          "roughness",
+          "metallic",
+          "glow"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 80
+    },
+    "protect": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_-]{1,70}$"
+      },
+      "minItems": 0
+    },
+    "contacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "above": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,70}$"
+          },
+          "below": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,70}$"
+          },
+          "tolerance_m": {
+            "type": "number",
+            "minimum": 1e-05,
+            "maximum": 0.02
+          }
+        },
+        "required": [
+          "above",
+          "below",
+          "tolerance_m"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 80
+    }
+  },
+  "required": [
+    "schema_version",
+    "units",
+    "eye_m",
+    "look_m",
+    "alternate_m",
+    "key_m",
+    "lens_mm",
+    "sky",
+    "selected_1080",
+    "objects",
+    "protect",
+    "contacts"
+  ],
+  "additionalProperties": false
+}

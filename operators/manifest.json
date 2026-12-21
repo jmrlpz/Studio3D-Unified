@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "units": "m",
+  "basis": "Blender right-handed Z-up [x,y,z] to glTF Y-up [x,z,-y]",
+  "operators": [
+    {
+      "name": "set_transform",
+      "version": 1,
+      "precondition": "Current unconsumed task, matching contract and verified parent; reserved resources",
+      "assets": [
+        "landing",
+        "attached border and compass"
+      ],
+      "space": "world",
+      "axis": "z",
+      "range_m": [
+        -0.1,
+        0.1
+      ],
+      "cost_s": 20,
+      "checks": [
+        "landing_gap",
+        "walk_route",
+        "profile_views"
+      ],
+      "reversal": "rollback to accepted parent",
+      "model": true
+    },
+    {
+      "name": "render_views",
+      "version": 1,
+      "model": false,
+      "precondition": "operator-initiated fixed recipe, isolated output",
+      "assets": [
+        "read-only input"
+      ],
+      "cost_s": 30,
+      "checks": [
+        "artifact integrity",
+        "fixture-specific checks"
+      ],
+      "reversal": "discard derivative"
+    },
+    {
+      "name": "measure_clearance",
+      "version": 1,
+      "model": false,
+      "precondition": "operator-initiated fixed recipe, isolated output",
+      "assets": [
+        "read-only input"
+      ],
+      "cost_s": 30,
+      "checks": [
+        "artifact integrity",
+        "fixture-specific checks"
+      ],
+      "reversal": "discard derivative"
+    },
+    {
+      "name": "register_reference",
+      "version": 1,
+      "model": false,
+      "precondition": "operator-initiated fixed recipe, isolated output",
+      "assets": [
+        "read-only input"
+      ],
+      "cost_s": 30,
+      "checks": [
+        "artifact integrity",
+        "fixture-specific checks"
+      ],
+      "reversal": "discard derivative"
+    },
+    {
+      "name": "film",
+      "version": 1,
+      "model": false,
+      "precondition": "operator-initiated fixed recipe, isolated output",
+      "assets": [
+        "read-only input"
+      ],
+      "cost_s": 180,
+      "checks": [
+        "artifact integrity",
+        "fixture-specific checks"
+      ],
+      "reversal": "discard derivative"
+    },
+    {
+      "name": "simulate_drop",
+      "version": 1,
+      "model": false,
+      "precondition": "operator-initiated fixed recipe, isolated output",
+      "assets": [
+        "read-only input"
+      ],
+      "cost_s": 30,
+      "checks": [
+        "artifact integrity",
+        "fixture-specific checks"
+      ],
+      "reversal": "discard derivative"
+    },
+    {
+      "name": "test_browser",
+      "version": 1,
+      "model": false,
+      "precondition": "operator-initiated fixed recipe, isolated output",
+      "assets": [
+        "read-only input"
+      ],
+      "cost_s": 30,
+      "checks": [
+        "artifact integrity",
+        "fixture-specific checks"
+      ],
+      "reversal": "discard derivative"
+    },
+    {
+      "name": "verify_glb",
+      "version": 1,
+      "model": false,
+      "precondition": "operator-initiated fixed recipe, isolated output",
+      "assets": [
+        "read-only input"
+      ],
+      "cost_s": 30,
+      "checks": [
+        "artifact integrity",
+        "fixture-specific checks"
+      ],
+      "reversal": "discard derivative"
+    },
+    {
+      "name": "package",
+      "version": 1,
+      "model": false,
+      "precondition": "operator-initiated fixed recipe, isolated output",
+      "assets": [
+        "read-only input"
+      ],
+      "cost_s": 30,
+      "checks": [
+        "artifact integrity",
+        "fixture-specific checks"
+      ],
+      "reversal": "discard derivative"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "surface_point": [0.319, -0.309, 0.221],
+  "surface_normal": [0.47, -0.46, 0.75],
+  "eye": [1.1, -2.18, 1.67],
+  "major_axis": [0.0, 0.0, 1.0],
+  "distance_m": 1.92,
+  "short_deg": 13.0,
+  "long_deg": 35.0
+}

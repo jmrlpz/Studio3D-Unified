@@ -1,0 +1,26 @@
+{
+  "name": "Windows RTX 4070 Laptop 8GB - proposed starting budget",
+  "platform": "Windows 11",
+  "gpu": "RTX 4070 Laptop GPU",
+  "vram_mib": 8192,
+  "presets": {
+    "realtime": {
+      "output": [
+        1920,
+        1080
+      ],
+      "target_fps": 60,
+      "p95_ms_budget": 16.67,
+      "dedicated_vram_mib_target": 6500
+    },
+    "cinematic": {
+      "output": [
+        3840,
+        2160
+      ],
+      "export_fps": 60,
+      "realtime_required": false
+    }
+  },
+  "notes": "Illustrative targets, not measured capabilities; adapt to actual scene and hardware."
+}

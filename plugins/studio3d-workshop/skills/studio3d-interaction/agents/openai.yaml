@@ -1,0 +1,4 @@
+interface:
+  display_name: "Studio3D Interaction"
+  short_description: "Run interaction diagnostics with Studio3D"
+  default_prompt: "Use $studio3d-interaction to diagnose this 3D production task with measured evidence."

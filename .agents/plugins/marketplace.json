@@ -1,0 +1,20 @@
+{
+  "name": "studio3d-local",
+  "interface": {
+    "displayName": "Studio3D Local"
+  },
+  "plugins": [
+    {
+      "name": "studio3d-workshop",
+      "source": {
+        "source": "local",
+        "path": "./plugins/studio3d-workshop"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

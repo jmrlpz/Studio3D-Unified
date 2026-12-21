@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,70}$"
+    },
+    "parent": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,70}$"
+    },
+    "disposition": {
+      "enum": [
+        "baseline",
+        "accepted",
+        "rejected",
+        "rollback"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "mode": {
+      "enum": [
+        "files",
+        "local",
+        "replay",
+        "preset",
+        "operator"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "schema_version",
+    "revision",
+    "parent",
+    "disposition",
+    "reason",
+    "mode",
+    "evidence"
+  ],
+  "additionalProperties": false
+}

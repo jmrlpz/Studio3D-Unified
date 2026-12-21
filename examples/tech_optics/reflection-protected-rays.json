@@ -1,0 +1,20 @@
+[
+  {
+    "id": "planned bevel (intentional hit control)",
+    "eye": [1.1, -2.18, 1.67],
+    "surface_point": [0.319, -0.309, 0.221],
+    "surface_normal": [0.47, -0.46, 0.75]
+  },
+  {
+    "id": "glass center at hero",
+    "eye": [1.1, -2.18, 1.67],
+    "surface_point": [0.0, 0.0, 0.23],
+    "surface_normal": [0.0, 0.0, 1.0]
+  },
+  {
+    "id": "glass center at alternate",
+    "eye": [-1.69, -1.74, 1.84],
+    "surface_point": [0.0, 0.0, 0.23],
+    "surface_normal": [0.0, 0.0, 1.0]
+  }
+]

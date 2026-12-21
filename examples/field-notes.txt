@@ -1,0 +1,7 @@
+studio overcast overhead focus porcelain seed 824
+journal book center sage 1.32 0 -12
+porcelain cup on journal ivory 1.03 0 -27
+post card right journal paper 1.15 1 14
+drawing pencil front journal navy 1.12 1.5 -8
+cutting plant back-left journal clay .86 1
+ink jar behind post navy .82 1

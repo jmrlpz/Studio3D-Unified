@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "operation": {
+      "const": "set_transform"
+    },
+    "asset_id": {
+      "const": "landing"
+    },
+    "space": {
+      "const": "world"
+    },
+    "delta_m": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": 0
+        },
+        {
+          "const": 0
+        },
+        {
+          "type": "number",
+          "minimum": -0.1,
+          "maximum": 0.1
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "prediction": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "verify": {
+      "const": [
+        "landing_gap",
+        "walk_route",
+        "profile_views"
+      ]
+    }
+  },
+  "required": [
+    "operation",
+    "asset_id",
+    "space",
+    "delta_m",
+    "prediction",
+    "verify"
+  ],
+  "additionalProperties": false
+}

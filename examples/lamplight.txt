@@ -1,0 +1,9 @@
+study dusk low focus tea seed 37
+service tray center walnut 1 0 -5
+tea cup in service jade
+reading lamp back-left service brass 1 0
+atlas book right service wine 1.2 3 -5
+notes book on atlas navy .88 0 4
+fern plant behind atlas clay .98 4
+letter card front atlas paper .94 1 -9
+lead pencil front service ochre 1 2 8

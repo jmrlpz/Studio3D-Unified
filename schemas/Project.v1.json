@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,70}$"
+    },
+    "units": {
+      "const": "m"
+    },
+    "brief": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "hard": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      },
+      "minItems": 1
+    },
+    "preferences": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      },
+      "minItems": 0
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      },
+      "minItems": 0
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      },
+      "minItems": 0
+    },
+    "delivery": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      },
+      "minItems": 1
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "radius_m": {
+          "type": "number",
+          "minimum": 1.2,
+          "maximum": 1.85
+        },
+        "spring_m": {
+          "type": "number",
+          "minimum": 2,
+          "maximum": 2.65
+        },
+        "gap_m": {
+          "type": "number",
+          "minimum": -0.15,
+          "maximum": 0.15
+        },
+        "camera": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -30,
+            "maximum": 30
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "lens_mm": {
+          "type": "number",
+          "minimum": 25,
+          "maximum": 65
+        },
+        "cycles": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "seed",
+        "radius_m",
+        "spring_m",
+        "gap_m",
+        "camera",
+        "lens_mm",
+        "cycles"
+      ],
+      "additionalProperties": false
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 864000
+        },
+        "tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reserve_mib": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "vram_free_mib": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "paid_usd": {
+          "const": 0
+        }
+      },
+      "required": [
+        "attempts",
+        "seconds",
+        "tokens",
+        "reserve_mib",
+        "vram_free_mib",
+        "paid_usd"
+      ],
+      "additionalProperties": false
+    },
+    "tolerance_m": {
+      "type": "number",
+      "minimum": 1e-05,
+      "maximum": 0.005
+    },
+    "targets": {
+      "type": "object",
+      "properties": {
+        "hz": {
+          "type": "number"
+        },
+        "p95_ms": {
+          "type": "number"
+        },
+        "over25_per_120": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "hz",
+        "p95_ms",
+        "over25_per_120"
+      ],
+      "additionalProperties": false
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_-]{1,70}$"
+      },
+      "minItems": 1
+    },
+    "reference_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_-]{1,70}$"
+      },
+      "minItems": 0
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "units",
+    "brief",
+    "hard",
+    "preferences",
+    "uncertainties",
+    "exclusions",
+    "delivery",
+    "config",
+    "limits",
+    "tolerance_m",
+    "targets",
+    "assets",
+    "reference_ids"
+  ],
+  "additionalProperties": false
+}

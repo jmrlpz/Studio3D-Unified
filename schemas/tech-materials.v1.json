@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Measured opaque dielectric material calibration",
+  "description": "Measured same-light scene-linear target and Lambert reference samples. Direction vectors point away from the surface in a common tangent frame (+Z normal).",
+  "type": "object",
+  "required": [
+    "schema",
+    "material",
+    "encoding",
+    "reference_reflectance",
+    "initial",
+    "repeat_error",
+    "measurements"
+  ],
+  "properties": {
+    "schema": {
+      "const": "studio3d.material-observations.v1"
+    },
+    "material": {
+      "const": "opaque-isotropic-dielectric"
+    },
+    "encoding": {
+      "const": "scene-linear"
+    },
+    "reference_reflectance": {
+      "type": "number",
+      "minimum": 0.02,
+      "maximum": 1
+    },
+    "initial": {
+      "type": "object",
+      "required": [
+        "roughness",
+        "ior",
+        "base_rgb"
+      ],
+      "properties": {
+        "roughness": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.95
+        },
+        "ior": {
+          "type": "number",
+          "minimum": 1.08,
+          "maximum": 2.25
+        },
+        "base_rgb": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "additionalProperties": false
+    },
+    "repeat_error": {
+      "type": "object",
+      "required": [
+        "absolute",
+        "relative"
+      ],
+      "properties": {
+        "absolute": {
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 0.25
+        },
+        "relative": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5
+        }
+      },
+      "additionalProperties": false
+    },
+    "measurements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "split",
+          "light",
+          "view",
+          "clipped",
+          "rgb",
+          "reference_rgb"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "split": {
+            "enum": [
+              "train",
+              "holdout"
+            ]
+          },
+          "light": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "view": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "clipped": {
+            "type": "boolean"
+          },
+          "rgb": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "reference_rgb": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 6,
+      "maxItems": 128
+    }
+  },
+  "additionalProperties": false
+}

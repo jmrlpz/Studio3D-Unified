@@ -1,0 +1,4 @@
+interface:
+  display_name: "Studio3D Cinema"
+  short_description: "Run cinema diagnostics with Studio3D"
+  default_prompt: "Use $studio3d-cinema to diagnose this 3D production task with measured evidence."

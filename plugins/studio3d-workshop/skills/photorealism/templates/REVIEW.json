@@ -1,0 +1,53 @@
+{
+  "photographic": true,
+  "producer": "",
+  "required": [
+    "execution",
+    "integrity",
+    "physical",
+    "visual"
+  ],
+  "execution": {
+    "status": "unverified",
+    "method": "",
+    "notes": "",
+    "evidence": []
+  },
+  "integrity": {
+    "status": "unverified",
+    "method": "",
+    "notes": "",
+    "evidence": []
+  },
+  "reference": {
+    "status": "unverified",
+    "method": "",
+    "notes": "",
+    "evidence": [],
+    "reviewer": "",
+    "independent": false,
+    "vision": false
+  },
+  "physical": {
+    "status": "unverified",
+    "method": "",
+    "notes": "",
+    "evidence": []
+  },
+  "visual": {
+    "status": "unverified",
+    "method": "",
+    "notes": "",
+    "evidence": [],
+    "reviewer": "",
+    "independent": false,
+    "vision": false
+  },
+  "performance": {
+    "status": "unverified",
+    "method": "",
+    "notes": "",
+    "evidence": [],
+    "device": ""
+  }
+}

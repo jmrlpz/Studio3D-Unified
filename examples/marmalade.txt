@@ -1,0 +1,7 @@
+kitchen morning high focus cordial seed 146
+board tray center walnut 1.12 0 9
+fruit orange in board citrus 1.15
+cordial bottle back-left board jade 1.18 1
+sugar jar behind board ivory 1 2
+peel orange right board citrus .85 1
+second orange front-left board citrus 1.08 1

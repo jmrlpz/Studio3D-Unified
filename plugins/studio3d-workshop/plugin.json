@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "studio3d-workshop",
+  "version": "2.1.0",
+  "description": "Build and verify editable Blender scenes, GLB exports, Three.js interaction and offline loops with the companion Studio3D CLI.",
+  "keywords": [
+    "3d",
+    "blender",
+    "threejs",
+    "validation"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Studio3D Workshop",
+        "shortDescription": "Run controlled 3D repairs with local evidence",
+        "longDescription": "Build and verify editable Blender scenes, GLB exports, Three.js interaction and offline loops with the companion Studio3D CLI. Includes 27 local skills for construction, materials, physical checks and review. Use the checkout for the full CLI.",
+        "developerName": "Studio3D",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "defaultPrompt": [
+          "Use Studio3D to inspect an arch joint and verify a repair.",
+          "Use Studio3D to check a looping shot for a motion seam."
+        ]
+      }
+    }
+  }
+}

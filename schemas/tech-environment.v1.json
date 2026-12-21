@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Studio3D grounded scatter on a trusted static Blender scene",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "source_blend": {
+      "type": "string",
+      "minLength": 7,
+      "maxLength": 220,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^:\\\\\\u0000-\\u001f]+\\.blend$"
+    },
+    "terrain": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 55,
+      "pattern": "^[^\\u0000-\\u001F]+$"
+    },
+    "prototype": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 55,
+      "pattern": "^[^\\u0000-\\u001F]+$"
+    },
+    "collection": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 55,
+      "pattern": "^[^\\u0000-\\u001F]+$"
+    },
+    "keepout": {
+      "type": "object",
+      "properties": {
+        "mesh": {"type": "string", "minLength": 1, "maxLength": 55},
+        "setback_m": {"type": "number", "minimum": 0, "maximum": 5}
+      },
+      "required": ["mesh", "setback_m"],
+      "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000
+        },
+        "attempt_budget": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "bounds_xy_m": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number",
+            "minimum": -10000,
+            "maximum": 10000
+          }
+        },
+        "basal_vertices": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          }
+        },
+        "max_slope_deg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 80
+        },
+        "min_spacing_m": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "max_gap_m": {
+          "type": "number",
+          "minimum": 0.00001,
+          "maximum": 0.5
+        },
+        "scale_range": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 20
+          }
+        },
+        "exclusions_xy_m": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          }
+        },
+        "baseline_z_m": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "seed",
+        "count",
+        "attempt_budget",
+        "bounds_xy_m",
+        "basal_vertices",
+        "max_slope_deg",
+        "min_spacing_m",
+        "max_gap_m",
+        "scale_range",
+        "exclusions_xy_m",
+        "baseline_z_m"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "source_blend",
+    "terrain",
+    "prototype",
+    "collection",
+    "settings"
+  ],
+  "additionalProperties": false
+}

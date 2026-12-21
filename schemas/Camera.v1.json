@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,70}$"
+    },
+    "units": {
+      "const": "m"
+    },
+    "eye": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": -1000,
+        "maximum": 1000
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "look": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": -1000,
+        "maximum": 1000
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "lens_mm": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 2000
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "frame": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "renderer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "transform": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "exposure": {
+      "type": "number"
+    },
+    "quality": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "units",
+    "eye",
+    "look",
+    "lens_mm",
+    "width",
+    "height",
+    "frame",
+    "seed",
+    "renderer",
+    "transform",
+    "exposure",
+    "quality"
+  ],
+  "additionalProperties": false
+}

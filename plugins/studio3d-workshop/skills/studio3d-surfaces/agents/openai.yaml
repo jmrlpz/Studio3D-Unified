@@ -1,0 +1,4 @@
+interface:
+  display_name: "Studio3D Surfaces"
+  short_description: "Run surfaces diagnostics with Studio3D"
+  default_prompt: "Use $studio3d-surfaces to diagnose this 3D production task with measured evidence."

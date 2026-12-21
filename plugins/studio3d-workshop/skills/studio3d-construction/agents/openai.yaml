@@ -1,0 +1,4 @@
+interface:
+  display_name: "Studio3D Construction"
+  short_description: "Run construction diagnostics with Studio3D"
+  default_prompt: "Use $studio3d-construction to diagnose this 3D production task with measured evidence."

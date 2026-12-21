@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "package": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "url": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "integrity": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "attribution": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "requires": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "permissions": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "smoke": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    }
+  },
+  "required": [
+    "schema_version",
+    "package",
+    "url",
+    "revision",
+    "integrity",
+    "license",
+    "attribution",
+    "requires",
+    "permissions",
+    "role",
+    "smoke"
+  ],
+  "additionalProperties": false
+}

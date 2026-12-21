@@ -1,0 +1,13 @@
+const ts=require('typescript'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const key=path.resolve('web/app.ts');
+const candidate=fs.readFileSync(process.argv[2],'utf8');
+const options={noEmit:true,strict:true,skipLibCheck:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.NodeNext,types:['node']};
+const host=ts.createCompilerHost(options),read=host.readFile;
+host.readFile=(f)=>path.resolve(f)===key?candidate:read(f);
+const file=ts.createSourceFile(key,candidate,options.target,true);
+const imports=file.statements.filter(ts.isImportDeclaration).map(n=>n.moduleSpecifier.text);
+assert.deepEqual(imports,['three','./quest.js','./coast.js','three/addons/loaders/GLTFLoader.js']);
+assert.equal(file.referencedFiles.length+file.typeReferenceDirectives.length,0);
+const program=ts.createProgram([key],options,host);
+const errors=ts.getPreEmitDiagnostics(program);
+if(errors.length)throw Error(ts.flattenDiagnosticMessageText(errors[0].messageText,' '));

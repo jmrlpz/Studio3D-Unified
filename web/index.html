@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Meridian · Studio3D</title>
+<style>body{margin:0;background:#09252b;color:#fff;font:16px system-ui}canvas{display:block}aside{position:fixed;left:4%;bottom:5%;background:#0d232edb;border-left:3px solid #f8ba6a;padding:12px 20px}strong{color:#81ece1;letter-spacing:.25em;font-size:.8em}p{margin:.4em 0}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<aside><strong>MERIDIAN</strong><p>WASD to walk · E to ignite · P to pause · R to reset</p><output aria-live="polite"></output></aside>
+<script type="module" src="/.build/app.js"></script>
+<script>
+const link=document.createElement('a'),quest=new URLSearchParams(location.search).has('quest');
+link.href=quest?'?':'?quest';link.textContent=quest?'Return to free walk':'Play the crossing';link.style.color='#81ece1';
+link.style.cssText='color:#81ece1;display:block;margin-top:.45em;font-size:.86em';
+document.querySelector('aside').append(link);
+</script></html>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Studio3D Impact"
+  short_description: "Run impact diagnostics with Studio3D"
+  default_prompt: "Use $studio3d-impact to diagnose this 3D production task with measured evidence."

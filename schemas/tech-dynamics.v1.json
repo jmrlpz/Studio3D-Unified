@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Studio3D kinematic loop v1",
+  "description": "Additional executable constraints: ticks below period, strictly sorted unique per list; first key at 0, no holdout at a key; period_ticks*fps/tick_hz must be an integer in 3..3600.",
+  "$defs": {
+    "vec": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": -1000,
+        "maximum": 1000
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "obs": {
+      "type": "object",
+      "properties": {
+        "tick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3599
+        },
+        "platform_m": {
+          "$ref": "#/$defs/vec"
+        },
+        "camera_m": {
+          "$ref": "#/$defs/vec"
+        }
+      },
+      "required": [
+        "tick",
+        "platform_m",
+        "camera_m"
+      ],
+      "additionalProperties": false
+    },
+    "limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_speed_m_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000000
+        },
+        "max_acceleration_m_s2": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000000
+        }
+      },
+      "required": [
+        "max_speed_m_s",
+        "max_acceleration_m_s2"
+      ]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "studio3d.kinematic-loop/v1"
+    },
+    "tick_hz": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 240
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120
+    },
+    "period_ticks": {
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 3600
+    },
+    "keys": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/obs"
+      },
+      "minItems": 3,
+      "maxItems": 32
+    },
+    "holdout": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/obs"
+      },
+      "minItems": 1,
+      "maxItems": 128
+    },
+    "holdout_tolerance_m": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3599
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^(?=[A-Za-z0-9_]*[A-Za-z0-9])[A-Za-z0-9_]{1,40}$"
+          }
+        },
+        "required": [
+          "tick",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 64
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "platform_m": {
+          "$ref": "#/$defs/limit"
+        },
+        "camera_m": {
+          "$ref": "#/$defs/limit"
+        }
+      },
+      "required": [
+        "platform_m",
+        "camera_m"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "format",
+    "tick_hz",
+    "fps",
+    "period_ticks",
+    "keys",
+    "holdout",
+    "holdout_tolerance_m",
+    "events"
+  ],
+  "additionalProperties": false
+}

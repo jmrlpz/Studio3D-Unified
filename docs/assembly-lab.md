@@ -110,3 +110,9 @@ experiment ceiling, not an observed improvement. An unsupported request,
 an out-of-budget failure, a manual scene under different controls or a
 technical proxy without a comparable art verdict cannot establish savings.
 Keep participant packets unlaunched and retain controls/negative outcomes.
+
+## Production reference: construction before surface finish
+
+The public [Deep Orbit production directive and targets](https://github.com/Freesoul1982/deep-orbit-ghost-fleet-prompt/tree/43c434edcc201b79e688872ce6c24eb4d242b877) illustrate why a removable part should survive ordinary viewing and be verifiable in place and removed. The Studio3D implementation takes the method, not the design: use a dimensioned cavity and separate editable part, check the contact and sampled extraction before finishing, and keep an unchanged observer and light for the seated/empty and finish comparisons. Export byte-bound native evidence and keep any correction separate from the stronger prior pass.
+
+Scale, reverse-angle and material-response checks are reusable; interactive motion, large-scale environments, and GPU-specific performance were not exercised here. The published reference does not contain comparative production timings. Treat a 50% reduction in time or resources as a future test target at equivalent quality, not an estimate based on reference images.

@@ -10,8 +10,10 @@ from PIL import Image, ImageStat
 from .base import ROOT, Exhausted, Missing, blender, digest, invoke, parse, path, read, require, root_dir, write
 
 # Static trusted readback only; never splice spec strings or paths into Python.
-_REOPEN = """import bpy,json
+_REOPEN = """import bmesh,bpy,hashlib,json,struct
 s=bpy.context.scene
+bpy.context.view_layer.update()
+deps=bpy.context.evaluated_depsgraph_get()
 matrix=lambda o:[list(r) for r in o.matrix_world]
 c={o.name:{"center_m":list(o.matrix_world.translation),"lens_mm":o.data.lens,
     "forward":list(-o.matrix_world.to_3x3().col[2].normalized()),"matrix_world":matrix(o),
@@ -24,22 +26,69 @@ def material_readback(m):
     keys=("Roughness","IOR","Coat Weight","Coat Roughness","Metallic","Subsurface Weight","Subsurface Scale")
     return {"id":m.name,"base_color":list(node.inputs["Base Color"].default_value) if node else list(m.diffuse_color),
             "principled_values":{k:node.inputs[k].default_value for k in keys if node and k in node.inputs}}
+def evaluated(o):
+    e=o.evaluated_get(deps)
+    mm=e.to_mesh()
+    if mm is None:
+        raise ValueError("No evaluated assembly mesh")
+    try:
+        n=len(mm.vertices)
+        if n==0 or n>100000 or len(mm.polygons)>200000:
+            raise ValueError("Evaluated assembly mesh outside readback limits")
+        data=hashlib.sha256()
+        data.update(b"assembly-evaluated-world-v1")
+        data.update(struct.pack("<III",n,len(mm.edges),len(mm.polygons)))
+        coords=[e.matrix_world@x.co for x in mm.vertices]
+        for v in coords:
+            data.update(struct.pack("<3d",*v))
+        parent=list(range(n))
+        def root(i):
+            while parent[i]!=i:
+                parent[i]=parent[parent[i]]
+                i=parent[i]
+            return i
+        for edge in mm.edges:
+            i,j=edge.vertices
+            data.update(struct.pack("<II",i,j))
+            a,b=root(i),root(j)
+            if a!=b: parent[a]=b
+        for face in mm.polygons:
+            ids=tuple(face.vertices)
+            data.update(struct.pack("<I"+"I"*len(ids),len(ids),*ids))
+        bm=bmesh.new()
+        try:
+            bm.from_mesh(mm)
+            return {"evaluated_geometry_sha256":data.hexdigest(),
+                    "evaluated_connected_components":len({root(k) for k in range(n)}),
+                    "evaluated_nonmanifold_edges":sum(not v.is_manifold for v in bm.edges),
+                    "evaluated_open_edges":sum(v.is_boundary for v in bm.edges),
+                    "evaluated_degenerate_faces":sum(v.calc_area()<1e-13 for v in bm.faces),
+                    "evaluated_bounds_m":[[q(v[j] for v in coords) for j in range(3)] for q in (min,max)]}
+        finally:
+            bm.free()
+    finally:
+        e.to_mesh_clear()
 m={o.name:{"data":o.data.name,"vertices":len(o.data.vertices),"faces":len(o.data.polygons),
     "hide_render":o.hide_render,"hide_viewport":o.hide_viewport,"hidden_in_layer":o.hide_get(),
-    "materials":[material_readback(x) for x in o.data.materials if x],"matrix_world":matrix(o)}
+    "materials":[material_readback(x) for x in o.data.materials if x],"matrix_world":matrix(o),
+    **(evaluated(o) if not (o.hide_render or o.hide_viewport or o.hide_get()) else {})}
     for o in s.objects if o.type=="MESH"}
 l={o.name:{"matrix_world":matrix(o),"type":o.data.type,"energy":o.data.energy,"color":list(o.data.color),
     "shape":getattr(o.data,"shape",None),"size":getattr(o.data,"size",None),"size_y":getattr(o.data,"size_y",None)}
     for o in s.objects if o.type=="LIGHT"}
 r=s.render
+world=s.world.node_tree.nodes.get("Background") if s.world and s.world.use_nodes else None
+ambient={"color":list(world.inputs["Color"].default_value),"strength":world.inputs["Strength"].default_value} if world else None
 controls={"dimensions_px":[r.resolution_x,r.resolution_y],"percentage":r.resolution_percentage,
     "samples":s.cycles.samples,"seed":s.cycles.seed,"denoise":s.cycles.use_denoising,
     "adaptive_sampling":s.cycles.use_adaptive_sampling,"view_transform":s.view_settings.view_transform,
-    "exposure_ev":s.view_settings.exposure,"threads":r.threads,"threads_mode":r.threads_mode}
+    "exposure_ev":s.view_settings.exposure,"threads":r.threads,"threads_mode":r.threads_mode,
+    "gamma":s.view_settings.gamma,"film_transparent":r.film_transparent,"frame":s.frame_current}
 print("ASSEMBLY_READBACK "+json.dumps({"version":bpy.app.version_string,"unit_system":s.unit_settings.system,
     "scale_length":s.unit_settings.scale_length,"engine":r.engine,"cycles_device":s.cycles.device,
     "camera_active":s.camera.name if s.camera else None,"cameras":c,"meshes":m,"lights":l,
-    "render_controls":controls,"scene_objects":sorted(o.name for o in s.objects),
+    "render_controls":controls,"ambient":ambient,"scene_objects":sorted(o.name for o in s.objects),
+    "saved_state":s.get("studio3d_assembly_saved_state"),"saved_insert_id":s.get("studio3d_assembly_insert_id"),
     "scenes":sorted(bpy.data.scenes.keys())},allow_nan=False))
 """
 
@@ -100,7 +149,7 @@ def build_native(spec_path: Path, out: Path, *, render: bool = True,
     began = time.perf_counter()
     spec_path, out = root_dir(spec_path), root_dir(out)
     require(type(render) is bool and type(include_empty) is bool, "Render flags must be bools")
-    require(experiment in ("control","porcelain_readability"), "Unsupported assembly experiment")
+    require(experiment in ("control","porcelain_readability","scoop_pinchtab"), "Unsupported assembly experiment")
     require(render or not include_empty, "Empty state capture needs render mode")
     require(out.is_dir() and not any(out.iterdir()), "Assembly output must be an existing empty directory")
     require(spec_path.is_file() and spec_path.stat().st_size <= 65536, "Expected bounded local Assembly.v1 JSON")
@@ -113,6 +162,13 @@ def build_native(spec_path: Path, out: Path, *, render: bool = True,
     source = spec_path.read_bytes()
     require(len(source) <= 65536, "Oversized Assembly.v1 JSON")
     spec = validate_spec(parse(source.decode("utf-8-sig")))
+    feature_eligibility = None
+    if experiment == "scoop_pinchtab":
+        try:
+            from .assembly_plan import validate_insert_feature
+        except ImportError:
+            return default | {"reason": "Experimental scoop validator is unavailable in this checkout."}
+        feature_eligibility = validate_insert_feature(spec, experiment, target_id=spec["insert"]["id"])
     source_sha = hashlib.sha256(source).hexdigest()
     adapter = path(ROOT, "adapters/assembly_native.py")
     if not adapter.is_file():
@@ -131,6 +187,7 @@ def build_native(spec_path: Path, out: Path, *, render: bool = True,
     fingerprints = {key:digest(p) if p.is_file() else None for key,p in sources.items()}
     record = {"schema_version": 1, "mode": mode, "input_sha256": source_sha,
               "experiment":experiment, "include_empty":include_empty,
+              "feature_eligibility":feature_eligibility,
               "spec_sha256": digest(validated), **fingerprints, "steps_s": {}, "observed_backend": None}
     result = default | {"artifacts": artifacts}
     step = "build"
@@ -156,6 +213,19 @@ def build_native(spec_path: Path, out: Path, *, render: bool = True,
                 "Trusted assembly code changed during native execution")
         record["source_sha256"] = digest(blend)
         artifacts.update(source=blend.name, measurements=measurement.name)
+        if experiment == "scoop_pinchtab":
+            step = "experimental scoop topology"
+            reopened = record["reopen"]
+            witness = reopened["meshes"][spec["insert"]["id"]]
+            require(measurement_doc.get("experiment") == "scoop_pinchtab"
+                    and isinstance(measurement_doc.get("insert",{}).get("feature"),dict),
+                    "Adapter did not bind the experimental scoop feature")
+            require(reopened["saved_state"] == "seated" and reopened["saved_insert_id"] == spec["insert"]["id"],
+                    "Experimental source did not reopen as the seated state")
+            require(witness["evaluated_connected_components"] == 1
+                    and all(witness[k] == 0 for k in ("evaluated_open_edges",
+                            "evaluated_nonmanifold_edges","evaluated_degenerate_faces")),
+                    "Experimental scoop is not one closed evaluated mesh")
         if render:
             step = "captures"
             saved = record["reopen"]

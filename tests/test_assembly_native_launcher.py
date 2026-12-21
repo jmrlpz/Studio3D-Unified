@@ -140,3 +140,35 @@ class LauncherTests(unittest.TestCase):
         record["meshes"]["nest"]["hide_render"]=True
         with self.assertRaisesRegex(ValueError,"not visible"):
             native._verify_reopen(self.doc,"ASSEMBLY_READBACK "+json.dumps(record))
+
+    def test_named_scoop_variant_requires_eligibility_and_independent_connected_reopen(self):
+        allowed = []
+        calls = []
+        def eligibility(spec, feature_id, *, target_id):
+            allowed.append((feature_id,target_id))
+            return {"feature_id":feature_id,"target_id":target_id}
+        def process(argv, timeout):
+            calls.append(list(map(str,argv)))
+            if len(calls) == 1:
+                (self.out/"assembly.blend").write_bytes(b"test double")
+                (self.out/"measurements.json").write_text(json.dumps(
+                    {"experiment":"scoop_pinchtab","insert":{"feature":{"id":"scoop_pinchtab"}}}))
+                return "build test double"
+            found = reopened(self.doc)
+            found.update(saved_state="seated",saved_insert_id="nest")
+            found["meshes"]["nest"].update(evaluated_connected_components=2,
+                evaluated_open_edges=0,evaluated_nonmanifold_edges=0,evaluated_degenerate_faces=0)
+            return "ASSEMBLY_READBACK " + json.dumps(found)
+        planner=SimpleNamespace(validate_spec=self.validator.validate_spec,validate_insert_feature=eligibility)
+        with patch.object(native,"ROOT",self.root), patch.object(native,"invoke",process), patch.dict(
+            sys.modules, {"studio3d.assembly_plan":planner}
+        ):
+            result=native.build_native(self.src,self.out,render=False,experiment="scoop_pinchtab")
+        self.assertEqual(allowed,[("scoop_pinchtab","nest")])
+        self.assertEqual(calls[0][-3:],["mesh","scoop_pinchtab","seated"])
+        self.assertEqual(result["status"],"partial")
+        self.assertIsNone(result["observed_backend"])
+        archive=json.loads((self.out/result["artifacts"]["receipt"]).read_text())
+        self.assertEqual(archive["failed_step"],"experimental scoop topology")
+        self.assertTrue(archive["source_reopened"])
+        self.assertEqual(archive["feature_eligibility"]["feature_id"],"scoop_pinchtab")

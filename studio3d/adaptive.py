@@ -26,8 +26,15 @@ def _check_artifacts(stage, folder):
         _artifact(folder, value)
 
 
+def _stage(folder, function, *args, **kwargs):
+    folder.mkdir()
+    result = function(*args, out=folder, **kwargs)
+    _check_artifacts(result, folder)
+    return result
+
+
 def execute(args):
-    from .adaptive_plan import plan
+    from .adaptive_plan import after_preview, plan
     brief_path = _input(args.brief, "Brief", limit=64 * 1024)
     brief = brief_path.read_text(encoding="utf-8-sig").strip()
     require(bool(brief), "Brief is empty")
@@ -44,8 +51,9 @@ def execute(args):
         return {"command": "adaptive", "dry_run": True, "writes": 0, "plan": production_plan}
 
     from .adaptive_craft import build
-    from .adaptive_direction import propose
+    from .adaptive_direction import apply_proposal, propose
     from .adaptive_evidence import observe
+    from .adaptive_native import build_native
     from .adaptive_runtime import preview
 
     out.mkdir(parents=True, exist_ok=False)
@@ -59,6 +67,7 @@ def execute(args):
         "evidence": {"status": "skipped", "reason": "No media evidence was available."},
         "correction": {"status": "none", "proposal": None, "reason": "No measured scene correction."},
         "accepted_state": "unchanged",
+        "candidate": {"status": "not_requested"} if not args.apply_scoped else {"status": "pending"},
     }
     write(manifest_path, result)
     built = build(production_plan)
@@ -74,18 +83,49 @@ def execute(args):
         write(manifest_path, result)
 
         preview_dir = out / "preview"
-        preview_dir.mkdir()
-        result["preview"] = preview(scene_path, preview_dir, engine=args.engine)
-        _check_artifacts(result["preview"], preview_dir)
+        if args.engine == "blender":
+            result["preview"] = _stage(preview_dir, build_native, scene_path)
+            result["preview"]["requested_engine"] = "blender"
+        else:
+            result["preview"] = _stage(preview_dir, preview, scene_path, engine=args.engine)
+        preview_folder = preview_dir
+        if args.engine == "auto" and result["preview"]["status"] != "rendered":
+            native_dir = out / "native"
+            native_receipt = _stage(native_dir, build_native, scene_path)
+            result["fallback"] = native_receipt
+            if native_receipt["status"] == "rendered":
+                result["three_attempt"] = result["preview"]
+                result["preview"] = {**native_receipt, "requested_engine": "auto"}
+                preview_folder = native_dir
+        result["preview"]["artifact_root"] = preview_folder.name
+        result["plan"] = after_preview(production_plan, result["preview"])
         if digest(scene_path) != result["scene"]["sha256"]:
             raise ValueError("Preview changed the protected scene input")
         write(manifest_path, result)
         hero = result["preview"].get("artifacts", {}).get("hero")
         if not clip and hero:
-            clip = _artifact(preview_dir, hero)
+            clip = _artifact(preview_folder, hero)
         result["correction"] = propose(production_plan, scene, result["observations"])
+        if args.apply_scoped:
+            candidate_dir = out / "candidate"
+            candidate = _stage(candidate_dir, apply_proposal, scene_path, production_plan, result["observations"])
+            result["candidate"] = {**candidate, "artifact_root": candidate_dir.name}
+            write(manifest_path, result)
+            if candidate["status"] == "candidate":
+                corrected_path = _artifact(candidate_dir, candidate["artifacts"]["scene"])
+                result["candidate"]["scene_sha256"] = digest(corrected_path)
+                if args.engine != "three":
+                    candidate_render_dir = out / "candidate-native"
+                    if "source" not in result["preview"].get("artifacts", {}) and args.engine == "auto":
+                        matched_base_dir = out / "baseline-native"
+                        result["baseline_native"] = _stage(matched_base_dir, build_native, scene_path)
+                    result["candidate_native"] = _stage(candidate_render_dir, build_native, corrected_path)
+                    require(digest(corrected_path) == result["candidate"]["scene_sha256"],
+                            "Candidate preview changed its scene input")
     else:
         result["handoff"] = {"status": built["status"], "observations": built.get("observations", [])}
+        if args.apply_scoped:
+            result["candidate"] = {"status": "none", "reason": "No supported scene was built."}
     if clip:
         evidence_dir = out / "evidence"
         evidence_dir.mkdir()

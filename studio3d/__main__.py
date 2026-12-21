@@ -41,6 +41,7 @@ def flags():
             p.add_argument('--profile', type=Path)
             p.add_argument('--clip', type=Path)
             p.add_argument('--engine', choices=('auto','three','blender'), default='auto')
+            p.add_argument('--apply-scoped', action='store_true', help='Build a separately verified correction candidate without replacing the original')
             continue
         if name=='tech':
             p.add_argument('action',choices=('brief','list','describe','validate','run','verify'))

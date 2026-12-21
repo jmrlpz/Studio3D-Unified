@@ -2,7 +2,7 @@
 
 ## Historical evidence, read-only
 
-**Older A/B packet.** `Studio3D-Benchmarks/controller/AB/review` was reviewed in the matched, alternate and native-scale stem views. The matched frame shows different visible shoulder and foot outlines; the top-oblique alternate exposes a broader area of the bowls and makes the stem-to-body occlusion easier to judge. The stem crop shows both shafts occluding into the cavities, with visible cut tips. These are on-screen appearances, not measurements of depth, topology, silhouette error, or penetration. The packet addresses inspection across views and crops, not ranking among methods. Its ratings template is blank. `controller/status.json` describes A/B as a rehearsal; its packet and adjacent archive contain review images and administrative metadata, not traceable original A/B geometry scripts. I did not map its A/B aliases to the later direct-fixed conditions.
+**Older A/B packet.** `private evaluation archive (not included)` was reviewed in the matched, alternate and native-scale stem views. The matched frame shows different visible shoulder and foot outlines; the top-oblique alternate exposes a broader area of the bowls and makes the stem-to-body occlusion easier to judge. The stem crop shows both shafts occluding into the cavities, with visible cut tips. These are on-screen appearances, not measurements of depth, topology, silhouette error, or penetration. The packet addresses inspection across views and crops, not ranking among methods. Its ratings template is blank. `controller/status.json` describes A/B as a rehearsal; its packet and adjacent archive contain review images and administrative metadata, not traceable original A/B geometry scripts. I did not map its A/B aliases to the later direct-fixed conditions.
 
 | Older A/B input path under `controller/AB/review/` | SHA-256 |
 |---|---|
@@ -10,7 +10,7 @@
 | `lineup-alternate.png` | `d760e7e58f35d528168e29d52ebe6072fbf6919a0d0439574524a37124228ffa` |
 | `lineup-stem.png` | `7f2aee6205d2ad96251c98c79740d3527e0b0a87c8dccb9652807941ffd7b97f` |
 
-**Separate direct-fixed readouts.** Below, measured paths are relative to `Studio3D-Benchmarks/controller/Astra62-Ultra-Direct-Fixed-20261220/technical`. Historical source paths are relative to each condition's `trial/output` folder, obtained from that packet's operator-key-linked seals. Each source checksum matched its existing seal. I read the cited source as text only; no historical source scripts or blends were run.
+**Separate direct-fixed readouts.** Below, measured paths are relative to `private evaluation archive (not included)`. Historical source paths are relative to each condition's `trial/output` folder, obtained from that packet's operator-key-linked seals. Each source checksum matched its existing seal. I read the cited source as text only; no historical source scripts or blends were run.
 
 | Fixed arm | What sealed original geometry text establishes | Independent stored readout |
 |---|---|---|

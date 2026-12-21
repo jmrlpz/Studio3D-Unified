@@ -1,6 +1,6 @@
 # Architecture and transfer boundaries
 
-[Current runtime, installation, capabilities and release gates](RECONCILIATION.md). Run `studio3d.cmd identity` before production.
+[Current runtime, installation, capabilities and release gates](RELEASE-VALIDATION.md). Run `studio3d.cmd identity` before production.
 
 The shared capability registry lives at plugins/studio3d-workshop/skills/photorealism/references/routes.json. Rows specify the entry point, command, inputs, returned evidence, trigger terms and fallback. The compact CLI search and read-only MCP lookup rank registry terms and skill summaries. Assist and pdev.py route use the same rows and return a short plan with capability declarations and evidence requirements. Request --challenge and return the response via --answers FILE for a small spatial, instruction and recovery probe. Probe results only cover that response. Unknown competence remains unknown.
 

@@ -4,7 +4,7 @@ The question was narrow: can a local workflow recover the declared glTF packed r
 
 ## What ran
 
-Frozen protocol and full evidence are under `Studio3D-Benchmarks/Tool-Workflow-Evaluation/materials/`. The matched test used Blender 5.2.2 LTS, two CPU threads, Cycles 96×60, 12 samples, fixed seed/exposure and identical input maps. The primary curved composite used a glancing key and cooler alternate. Transfer used a beveled tile, different IOR/tint, independent alternate view and light, and a 47×35 packed bitmap. Real native EXRs and packed editable .blend files are in `orm-final/{primary,transfer}/`.
+Frozen protocol and full evidence are under `private evaluation archive (not included)`. The matched test used Blender 5.2.2 LTS, two CPU threads, Cycles 96×60, 12 samples, fixed seed/exposure and identical input maps. The primary curved composite used a glancing key and cooler alternate. Transfer used a beveled tile, different IOR/tint, independent alternate view and light, and a 47×35 packed bitmap. Real native EXRs and packed editable .blend files are in `orm-final/{primary,transfer}/`.
 
 | Condition | Key | Cool | Transfer | Result |
 | --- | ---: | ---: | ---: | --- |

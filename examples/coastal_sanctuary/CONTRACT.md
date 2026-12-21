@@ -1,6 +1,6 @@
 # Coastal sanctuary: integration contract
 
-This is an original Studio3D engineering challenge. No assets or implementation from CHALKBOUND. The chapel sits on an eroded mainland shelf at a sea inlet, not on a floating island. The architecture workshop, shore terrain and material/lighting experiments enter as optional typed modules. This scene is deliberately separate from the prior coastal quest.
+This is an original Studio3D engineering challenge. No assets or implementation from unrelated projects. The chapel sits on an eroded mainland shelf at a sea inlet, not on a floating island. The architecture workshop, shore terrain and material/lighting experiments enter as optional typed modules. This scene is deliberately separate from the prior coastal quest.
 
 - Scene ID: studio3d.coastal-sanctuary.01. Blender coordinates are right-handed XYZ, +Z up, +Y inland, +X east, units meters; Three/glTF maps (x,y,z) to (x,z,-y). Camera records are row-major world-from-camera, local -Z forward and +Y up, and include focal length, dimensions and explicit renderer. No guessed world-space metric tracks enter authored animation.
 - Ground zero is walkable flagstone datum. Sea datum -2.55m. The principal threshold is (0,0,0); the approach is Y=-7→0, and the chapel/yard is Y=0→6. Geometry module centered on that threshold; preserve at least X±0.75m clear to 2.4m height. No walkable collider may be copied from a decorative mesh without testing the approach and walls.

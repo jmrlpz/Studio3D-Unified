@@ -1,6 +1,6 @@
 # Execution audit
 
-Evidence root is Documents/Studio3D-Benchmarks/Luna-Advanced-Production-20261221T033214Z. Read the sealed metrics.jsonl journals, fit and display scripts, author reports, six validation JSONs, CONTROLLER-METRICS, comparison PNGs and both sealed reviews. RUN-LEDGER supplies order, counts and elapsed times. It does not name revisions. Cross-check operator/key.json, FINAL-INTEGRITY and REVIEW-KEY. Trial 01 used 37b2ff1 (presented as a70323d), 02 b79ebb0, 03 no runtime. The ledger start time postdates some journal starts, so use recorded fixed-stage durations, not subtraction across clocks.
+Evidence root is private evaluation archive (not included) Read the sealed metrics.jsonl journals, fit and display scripts, author reports, six validation JSONs, CONTROLLER-METRICS, comparison PNGs and both sealed reviews. RUN-LEDGER supplies order, counts and elapsed times. It does not name revisions. Cross-check operator/key.json, FINAL-INTEGRITY and REVIEW-KEY. Trial 01 used 37b2ff1 (presented as a70323d), 02 b79ebb0, 03 no runtime. The ledger start time postdates some journal starts, so use recorded fixed-stage durations, not subtraction across clocks.
 
 | Trial | Observed path to saved work | Fixed time / reported diagnostic + final |
 |---|---|---|

@@ -28,8 +28,10 @@ def reopened(doc):
         delta=[a-b for a,b in zip(doc["cameras"]["aim_m"],eye)]
         cameras["camera_"+name]={"center_m":eye,"lens_mm":55,"forward":[v/math.hypot(*delta) for v in delta]}
     return dict(unit_system="METRIC", scale_length=1, engine="CYCLES", cycles_device="CPU",
-                meshes={"piece":{"data":"body_mesh","faces":100},"nest":{"data":"scoop_mesh","faces":20}},
-                scene_objects=doc["protection"], cameras=cameras)
+                meshes={"piece":{"data":"body_mesh","faces":100},"nest":{"data":"scoop_mesh","faces":20,
+                    "hide_render":False,"hide_viewport":False,"hidden_in_layer":False}},
+                scene_objects=doc["protection"], cameras=cameras,render_controls={
+                    "dimensions_px":[256,192],"percentage":100,"samples":24,"threads":3})
 
 
 def png(file, x, metadata=None):
@@ -104,4 +106,37 @@ class LauncherTests(unittest.TestCase):
         record=reopened(self.doc)
         record["meshes"]["nest"]["data"]="body_mesh"
         with self.assertRaisesRegex(ValueError,"separate editable"):
+            native._verify_reopen(self.doc,"ASSEMBLY_READBACK "+json.dumps(record))
+
+
+    def test_optional_capture_alias_and_closed_experiment_tokens(self):
+        with self.assertRaisesRegex(ValueError,"Unsupported assembly experiment"):
+            native.build_native(self.src,self.out,experiment="--python")
+        with self.assertRaisesRegex(ValueError,"needs render"):
+            native.build_native(self.src,self.out,render=False,include_empty=True)
+        calls=[]
+        def process(argv, timeout):
+            calls.append(list(map(str,argv)))
+            if len(calls)==1:
+                (self.out/"assembly.blend").write_bytes(b"stand-in")
+                (self.out/"measurements.json").write_text(json.dumps({"views":{"alternate_empty":"alternate-empty.png"}}))
+                for name,x in (("hero",20),("alternate",60),("alternate-empty",90)):
+                    png(self.out/(name+".png"),x)
+                return "adapter test double"
+            return "ASSEMBLY_READBACK "+json.dumps(reopened(self.doc))
+        with patch.object(native,"ROOT",self.root), patch.object(native,"invoke",process), patch.dict(
+            sys.modules, {"studio3d.assembly_plan":self.validator}
+        ):
+            result=native.build_native(self.src,self.out,experiment="porcelain_readability",include_empty=True)
+        self.assertEqual(calls[0][-3:],["render","porcelain_readability","seated_and_empty"])
+        self.assertEqual(result["status"],"rendered")
+        self.assertEqual(result["artifacts"]["alternate_empty"],"alternate-empty.png")
+        record=json.loads((self.out/"receipt.json").read_text())
+        self.assertEqual(record["hashes"]["alternate_empty"],digest(self.out/"alternate-empty.png"))
+        self.assertIn("look_sha256",record)
+
+    def test_hidden_reopened_scoop_is_ineligible(self):
+        record=reopened(self.doc)
+        record["meshes"]["nest"]["hide_render"]=True
+        with self.assertRaisesRegex(ValueError,"not visible"):
             native._verify_reopen(self.doc,"ASSEMBLY_READBACK "+json.dumps(record))

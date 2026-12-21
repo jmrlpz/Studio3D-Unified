@@ -81,7 +81,25 @@ def _images(out):
     return observations
 
 
-def build_native(scene_path, out):
+def _finish_config(finish, scene, comparison):
+    if finish is None:
+        return None
+    require(comparison, 'A scoped finish needs a matched comparison plan')
+    require(isinstance(finish,dict) and set(finish)=={'kind','asset_id','axis','spacing_m'}
+            and finish['kind']=='brushed_metal', 'Expected an allowlisted brushed-metal preset')
+    aid,axis,pitch=(finish[k] for k in ('asset_id','axis','spacing_m'))
+    require(isinstance(aid,str) and aid not in scene['protect'],
+            'Finish target is protected or unidentified')
+    obj=next((o for o in scene['objects'] if o['id']==aid),None)
+    require(obj is not None and obj['shape']=='box' and obj['metallic']>=.9
+            and .25<=obj['roughness']<=.55,'Finish target needs a bounded untreated conductor box')
+    require(isinstance(axis,str) and axis.lower() in {'x','y','z'}, 'Expected local brush axis x, y, or z')
+    require(type(pitch) in (int,float) and .00007<=pitch<=.001,
+            'Brush characteristic spacing must be 0.07–1.00 mm')
+    return dict(kind='brushed_metal',asset_id=aid,axis=axis.lower(),spacing_m=float(pitch))
+
+
+def build_native(scene_path, out, *, finish=None, comparison=False):
     """Render a small CPU diagnostic; verify the .blend by reopening in a separate process."""
     start=time.perf_counter()
     try:
@@ -93,6 +111,10 @@ def build_native(scene_path, out):
         scene=prepare(src)
         require(all(o['shape']=='box' and o['rotation_deg']==[0,0,0] for o in scene['objects']),
                 'This bounded native proof only verifies axis-aligned box scenes')
+        require(isinstance(comparison,bool),'Comparison flag must be boolean')
+        finish=_finish_config(finish,scene,comparison)
+        if comparison:
+            write(out/'native-options.json',dict(comparison=True,finish=finish))
         copy=out / 'scene.json'
         copy.write_bytes(input_bytes)
         require(digest(copy)==input_hash and prepare(copy)==scene, 'Inputs changed during snapshot')
@@ -100,7 +122,7 @@ def build_native(scene_path, out):
         checkpoints={}
         t0=time.perf_counter()
         log=invoke([*prefix,'--python-exit-code','1','--python',ROOT/'adapters/workshop.py',
-                    '--','--adaptive',out],45)
+                    '--','--adaptive',out],65 if comparison else 45)
         (out/'build.log').write_text(log,encoding='utf8')
         checkpoints['build']=time.perf_counter()-t0
         t0=time.perf_counter()
@@ -123,6 +145,11 @@ def build_native(scene_path, out):
         glb=_glb_evidence(out/'workshop.glb',scene,reopened)
         checkpoints['glb_validation']=time.perf_counter()-t0
         images=_images(out)
+        if comparison:
+            glb['finish_boundary']=('native only; GLB preserves the original PBR scaffold without procedural brush'
+                                    if finish else 'portable PBR scaffold; no finish requested')
+            require((reopened['finish'] is not None)==(finish is not None),'Missing a verified native finish')
+            require(all(k in reopened['material_graphs'] for k in scene['protect']),'No protected graph readback')
         require(digest(src)==input_hash, 'Original Scene.v1 changed during build')
         generated=[p.name for p in out.iterdir()]
         write(out/'receipt.json',dict(schema_version=1, observed_backend=_BACKEND,
@@ -130,6 +157,8 @@ def build_native(scene_path, out):
             images=images, glb=dict(validated=True, errors=0, warnings=issues['numWarnings'],**glb),
             stage_seconds=checkpoints, elapsed_s=time.perf_counter()-start,
             hashes=hashes(out,generated), artistic_review='pending',
+            **(dict(comparison=True,finish=finish,rollback='Use the unchanged Scene.v1 and no-finish derivative')
+               if comparison else {}),
             caveats=['CPU static diagnostic, not interactive or GPU performance proof.',
                      'Experimental editable blockout, not judged photographic quality.']))
     except Missing as exc:

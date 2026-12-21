@@ -47,6 +47,27 @@ class AdaptiveNativeTests(unittest.TestCase):
         self.assertEqual(result['artifacts'],{})
         self.assertEqual(digest(self.scene),sha)
 
+    def test_finish_denies_unmatched_unallowlisted_and_protected_targets(self):
+        recipe=dict(kind='brushed_metal',asset_id='upright',axis='z',spacing_m=.0002)
+        invalid=[
+            (False,recipe,'matched'),
+            (True,recipe|dict(asset_id='base'),'protected'),
+            (True,recipe|dict(asset_id='absent'),'conductor'),
+            (True,recipe|dict(axis='world'),'axis'),
+            (True,recipe|dict(spacing_m=.002),'spacing'),
+            (True,recipe|dict(spacing_m=True),'spacing'),
+            (True,recipe|dict(path='shader.py'),'allowlisted'),
+        ]
+        sha=digest(self.scene)
+        for compare,request,why in invalid:
+            with self.subTest(request=request,comparison=compare):
+                result=build_native(self.scene,self.out,comparison=compare,finish=request)
+                self.assertEqual(result['status'],'failed')
+                self.assertIn(why,result['reason'])
+                self.assertEqual(result['artifacts'],{})
+                self.assertEqual(list(self.out.iterdir()),[])
+        self.assertEqual(digest(self.scene),sha)
+
     @unittest.skipUnless(os.getenv('STUDIO3D_TEST_ADAPTIVE_NATIVE')=='1','Set STUDIO3D_TEST_ADAPTIVE_NATIVE=1 for actual Blender and Node smoke')
     def test_native_capture_is_reopened_and_gltf_validated(self):
         sha=digest(self.scene)

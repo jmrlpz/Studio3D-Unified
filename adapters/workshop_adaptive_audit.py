@@ -12,6 +12,12 @@ from studio3d.tech_support import measure_footprint
 out = Path(sys.argv[-1])
 spec = json.loads((out / 'scene.json').read_text(encoding='utf8'))
 scene = bpy.context.scene
+option_file = out / 'native-options.json'
+options = json.loads(option_file.read_text(encoding='utf8')) if option_file.is_file() else {}
+comparison=options.get('comparison',False)
+finish=options.get('finish')
+if comparison:
+    from adapters.workshop_adaptive_finish import graph, inspect
 
 
 def check(ok, describe):
@@ -53,7 +59,7 @@ def lower_sole(obj):
 check(scene.unit_settings.system == 'METRIC' and scene.unit_settings.scale_length == 1,
       'Wrong units')
 check(scene.render.engine == 'CYCLES' and scene.cycles.device == 'CPU'
-      and scene.cycles.seed == 37 and scene.cycles.samples == 4
+      and scene.cycles.seed == 37 and scene.cycles.samples == (64 if comparison else 4)
       and not scene.cycles.use_adaptive_sampling and not scene.cycles.use_denoising,
       'Wrong renderer controls')
 check((scene.render.resolution_x, scene.render.resolution_y,
@@ -114,9 +120,12 @@ for pair in spec['contacts']:
     passed = m['coverage']=='complete' and all(
         g is not None and abs(g)<=pair['tolerance_m'] for g in gaps)
     close.append(dict(**pair, **m, contact_pass=passed))
-(out / 'readback.json').write_text(json.dumps(
-    dict(blender_version=bpy.app.version_string, device=scene.cycles.device, engine=scene.render.engine,
-         units='m', coordinates='right-handed Z-up', meshes=measured, editable=editable,
-         protected_ids=spec['protect'], contacts=close, camera=list(scene.camera.location),
-         key_m=list(key.location), setup='fresh-process, autoexec disabled'), allow_nan=False),
-    encoding='utf8')
+readback=dict(blender_version=bpy.app.version_string, device=scene.cycles.device, engine=scene.render.engine,
+              units='m', coordinates='right-handed Z-up', meshes=measured, editable=editable,
+              protected_ids=spec['protect'], contacts=close, camera=list(scene.camera.location),
+              key_m=list(key.location), setup='fresh-process, autoexec disabled')
+if comparison:
+    readback['material_graphs']={name:graph(scene.objects[name].data.materials[0]) for name in sorted(ids)}
+    readback['finish']=inspect(scene,finish) if finish else None
+    readback['elapsed_policy']=dict(samples=scene.cycles.samples, denoising=scene.cycles.use_denoising)
+(out / 'readback.json').write_text(json.dumps(readback,allow_nan=False),encoding='utf8')

@@ -20,10 +20,15 @@ s.view_settings.view_transform='AgX'
 s.render.resolution_percentage=100
 s.render.resolution_x,s.render.resolution_y=960,540
 s.render.image_settings.file_format='PNG'
+options=json.loads((p/'native-options.json').read_text(encoding='utf8')) if adaptive and (p/'native-options.json').is_file() else {}
+comparison=options.get('comparison',False)
+finish=options.get('finish')
 if adaptive:
     s.unit_settings.scale_length=1
     s.cycles.device='CPU'
-    s.cycles.samples=4
+    s.cycles.samples=64 if comparison else 4
+    # CPU denoising is not present in every supported Blender build. Use the
+    # same unconditional bounded sampler for both sides of the comparison.
     s.cycles.use_denoising=False
     s.cycles.use_adaptive_sampling=False
     s.render.resolution_x,s.render.resolution_y=256,192
@@ -87,10 +92,21 @@ for k,o in objects.items():
         faces=len(bm.faces),open_edges=sum(not edge.is_manifold for edge in bm.edges),
         degenerate=sum(f.calc_area()<1e-11 for f in bm.faces))
     bm.free()
+def export_glb():
+    bpy.ops.export_scene.gltf(filepath=str(p/'workshop.glb'),export_format='GLB',export_apply=True,
+          export_yup=True,export_cameras=True,export_animations=False,
+          **(dict(export_lights=True) if adaptive else {}))
+
+if finish:
+    # Explicit portable boundary: export the PBR scaffold before editing the
+    # Cycles-only procedural finish. Save the actual finished editable source.
+    export_glb()
+    sys.path.insert(0,str(Path(__file__).parent))
+    from workshop_adaptive_finish import apply
+    apply(s,finish)
 bpy.ops.wm.save_as_mainfile(filepath=str(p/'workshop.blend'),compress=True)
-bpy.ops.export_scene.gltf(filepath=str(p/'workshop.glb'),export_format='GLB',export_apply=True,
-      export_yup=True,export_cameras=True,export_animations=False,
-      **(dict(export_lights=True) if adaptive else {}))
+if not finish:
+    export_glb()
 captures={}
 for key,eye in [('hero',data['eye_m']),('alternate',data['alternate_m'])]:
     s.camera.location=eye;aim(s.camera);bpy.context.view_layer.update()
@@ -106,6 +122,12 @@ for key,eye in [('hero',data['eye_m']),('alternate',data['alternate_m'])]:
             device=s.cycles.device, engine=s.render.engine, samples=s.cycles.samples, seed=s.cycles.seed,
             exposure=s.view_settings.exposure, color_transform=s.view_settings.view_transform,
             look=s.view_settings.look, gamma=s.view_settings.gamma)
+        if comparison:
+            captures[key].update(frame=s.frame_current,projection=s.camera.data.type,
+                sensor_mm=[s.camera.data.sensor_width,s.camera.data.sensor_height],
+                sensor_fit=s.camera.data.sensor_fit,sensor_shift=[s.camera.data.shift_x,s.camera.data.shift_y],
+                pixel_aspect=[s.render.pixel_aspect_x,s.render.pixel_aspect_y],
+                denoising=s.cycles.use_denoising, adaptive_sampling=s.cycles.use_adaptive_sampling)
     s.render.filepath=str(p/(key+'.png'))
     bpy.ops.render.render(write_still=True)
 if adaptive:

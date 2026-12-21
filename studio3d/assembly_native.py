@@ -220,6 +220,9 @@ def build_native(spec_path: Path, out: Path, *, render: bool = True,
     artifacts = {"spec": validated.name}
     sources = {"adapter_sha256":adapter, "look_sha256":path(ROOT,"adapters/assembly_look.py"),
                "geometry_sha256":path(ROOT,"studio3d/assembly_geometry.py")}
+    if access_policy is not None:
+        sources.update(access_adapter_sha256=path(ROOT,"adapters/assembly_access_probe.py"),
+                       access_plan_module_sha256=path(ROOT,"studio3d/assembly_access.py"))
     fingerprints = {key:digest(p) if p.is_file() else None for key,p in sources.items()}
     record = {"schema_version": 1, "mode": mode, "input_sha256": source_sha,
               "experiment":experiment, "include_empty":include_empty,
